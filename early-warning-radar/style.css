@@ -47,7 +47,7 @@ ol.steps{padding-left:22px}ol.steps li{margin-bottom:8px;max-width:68ch}
 .grid{border:1px solid var(--line);border-radius:10px;margin:0}
 .board{font-size:14px;margin:0;border:0}.board th,.board td{padding:9px 10px;vertical-align:middle;line-height:1.3}
 .board thead th{background:var(--zone);font-size:13px;vertical-align:bottom}.board thead tr:first-child .span{border-right:1px solid var(--line)}.board thead .span{text-align:center}.board .num{text-align:center;color:var(--soft);width:38px}
-.board .c{text-align:center;font-weight:600;min-width:78px}.board.signs .c{min-width:66px;font-size:13px;padding-inline:5px}.board .c.ok{font-weight:400}
+.board .c{text-align:center;font-weight:600;min-width:78px}.board.signs .c{min-width:66px;font-size:13px;padding-inline:5px}.board .c.ok,.board .c.off{font-weight:400}.board .c.off{font-size:14px;grid-column:1/-1}
 .board .rag{font-weight:700;font-size:15px;text-align:center;width:96px;white-space:nowrap}.board .name{min-width:176px}.board .name a{font-weight:700;font-size:15px}.board .name small{display:block;font-size:13px}.board .next{min-width:170px}
 .board input,.board textarea{min-height:38px;font-size:14px;padding:5px 7px;border-color:transparent;background:transparent}.board input:hover,.board input:focus,.board textarea:hover,.board textarea:focus{border-color:light-dark(#8590b0,#56618a);background:var(--bg)}.board input[type=date]{width:132px}.board input.late{color:light-dark(#b01f20,#ff9d9d);font-weight:700}.board .rem{min-width:160px}.board textarea{resize:none;line-height:1.3;display:block}.old{color:light-dark(#8a5300,#ffcf70)}
 .slide{background:var(--zone);border:2px solid var(--amber);border-radius:12px;padding:18px 20px;margin:18px 0}.slide label{font-size:19px;margin-bottom:12px}.slide .row{margin:0;justify-content:space-between}.slide .row strong{font-size:20px}
@@ -89,7 +89,7 @@ button:not(.plain,:disabled):active,.btn:active{box-shadow:0 0 0 2px var(--halo)
 button:disabled{background:none!important;border-color:var(--line)!important;color:var(--soft)!important;cursor:not-allowed}
 button.plain:hover{text-decoration-thickness:2px}
 /* Filters and view switches: same blue edge, and the chosen one is clearly marked. */
-.tiles button:not(.main,.plain){background:var(--bg);color:var(--ink)}.tiles button:not(.main,.plain):hover{background:var(--btn)}.tiles button[aria-pressed=true]:not(.main,.plain){background:var(--btn);box-shadow:0 0 0 2px var(--link)}
+.tiles button:not(.main,.plain){background:var(--bg);color:var(--ink)}.tiles button:not(.main,.plain):hover{background:var(--btn)}.tiles button[aria-pressed=true]:not(.main,.plain){background:var(--bg);box-shadow:0 0 0 2px var(--link)}
 .seg{border:1.5px solid var(--link)}.seg button:not(.main,.plain){border:0;border-right:1.5px solid var(--link);font-weight:600}.seg button:last-child:not(.main,.plain){border-right:0}.seg button:not(.main,.plain,:disabled):hover{box-shadow:none}.seg:hover{box-shadow:0 0 0 4px var(--halo)}.seg button[aria-pressed=true]:not(.main,.plain){background:var(--brand);color:#fff}
 .ticks button:not(.main,.plain){border:0;background:none;color:var(--ink);border-radius:8px}.ticks button:not(.main,.plain):hover{background:var(--btnhover);box-shadow:none}
 .top #theme{background:#ffffff1f;border:1.5px solid #fff;color:#fff}.top #theme:hover{background:#ffffff3d;box-shadow:0 0 0 4px #ffffff40}
