@@ -76,3 +76,22 @@ ol.steps{padding-left:22px}ol.steps li{margin-bottom:8px;max-width:68ch}
 .board.week thead tr:last-child>:last-child{border-right:1px solid var(--line)}
 .fields input:not([type=checkbox]),.fields select{height:46px}
 td .badge+br+.badge{margin-top:5px}
+
+/* Buttons. A pale blue fill, blue text and a blue border, so they never look like a box to type in. Solid blue is only for the main action. */
+:root{--btn:light-dark(#e8eeff,#1a2547);--btnhover:light-dark(#d5e0ff,#26356a);--halo:light-dark(#1240e040,#8fa8ff59)}
+button:not(.main,.plain),.btn{background:var(--btn);border:1.5px solid var(--link);color:var(--link)}
+button,.btn{transition:background .12s,box-shadow .12s}
+button:not(.plain,:disabled):hover,.btn:hover,.btn:focus-within{box-shadow:0 0 0 4px var(--halo)}
+button:not(.main,.plain,:disabled):hover,.btn:hover{background:var(--btnhover)}
+button.main:hover{background:#0c2fae;border-color:#0c2fae}
+button:not(.plain,:disabled):active,.btn:active{box-shadow:0 0 0 2px var(--halo);transform:translateY(1px)}
+button:disabled{background:none!important;border-color:var(--line)!important;color:var(--soft)!important;cursor:not-allowed}
+button.plain:hover{text-decoration-thickness:2px}
+/* Filters and view switches: same blue edge, and the chosen one is clearly marked. */
+.tiles button:not(.main,.plain){background:var(--bg);color:var(--ink)}.tiles button:not(.main,.plain):hover{background:var(--btn)}.tiles button[aria-pressed=true]:not(.main,.plain){background:var(--btn);box-shadow:0 0 0 2px var(--link)}
+.seg{border:1.5px solid var(--link)}.seg button:not(.main,.plain){border:0;border-right:1.5px solid var(--link);font-weight:600}.seg button:last-child:not(.main,.plain){border-right:0}.seg button:not(.main,.plain,:disabled):hover{box-shadow:none}.seg:hover{box-shadow:0 0 0 4px var(--halo)}.seg button[aria-pressed=true]:not(.main,.plain){background:var(--brand);color:#fff}
+.ticks button:not(.main,.plain){border:0;background:none;color:var(--ink);border-radius:8px}.ticks button:not(.main,.plain):hover{background:var(--btnhover);box-shadow:none}
+.top #theme{background:#ffffff1f;border:1.5px solid #fff;color:#fff}.top #theme:hover{background:#ffffff3d;box-shadow:0 0 0 4px #ffffff40}
+#toast button:not(.main,.plain){background:none;border:0;color:inherit}
+input::file-selector-button{font:inherit;font-weight:600;font-size:15px;margin-right:12px;padding:3px 12px;border-radius:6px;border:1.5px solid var(--link);background:var(--btn);color:var(--link);cursor:pointer}input::file-selector-button:hover{background:var(--btnhover)}
+details.ex summary,details summary{text-decoration:underline;text-underline-offset:3px}details summary:hover{text-decoration-thickness:2px}

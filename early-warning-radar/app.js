@@ -149,6 +149,7 @@
         ['What if there is a good reason for a red?', 'Open the project and write the reason next to the sign. It turns green for two weeks, and then it counts again, so nobody forgets it.'],
         ['90% of the hours are used, but we are nearly done. Is that red?', 'No. If the work is at least as far along as the hours, it stays OK.'],
         ['Could we build this in Jira or Power BI?', 'Probably, yes. This is a quick way to find out which signs really help, before anyone spends time on that.'],
+        ['Do other tools already do this?', 'Some do parts of it. Wrike estimates which projects may miss their deadline, monday.com lists projects by risk, and Gainsight scores how healthy a customer is. This is a small, simple version. It helps a team learn which signs matter before they buy or build something bigger.'],
         ['Does it use AI?', 'Not to decide anything. The rules are fixed, so you can always see why a project is red. I built the tool with the help of Claude, an AI tool.'],
         ['Who is it for?', 'Project managers and their delivery lead. It is for internal use, not for customers.'],
         ['What if the numbers are old?', 'If a project has not been updated for more than 7 days, the radar says so next to its name.'],
