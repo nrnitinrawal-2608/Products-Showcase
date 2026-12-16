@@ -1,6 +1,6 @@
 # Products I build with AI
 
-**Nitin Rawal** · Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. [Claude Code](https://claude.com/claude-code) writes the code.
+**Nitin Rawal** · Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. For the two apps, [Claude Code](https://claude.com/claude-code) writes the code.
 
 🌐 **Portfolio page:** [nrnitinrawal-2608.github.io/Products-Showcase](https://nrnitinrawal-2608.github.io/Products-Showcase/)
 
@@ -8,6 +8,7 @@
 |---|---|---|---|
 | **1** | [**OrdersIn**](#1--ordersin) | Runs the daily work of a home food business | 🟢 Live beta |
 | **2** | [**Project early warning radar**](#2--project-early-warning-radar) | Shows which project needs help first | 🟡 Prototype |
+| **3** | [**SOW to delivery plan agent**](#3--sow-to-delivery-plan-agent) | Drafts a delivery plan from a contract document | 🔵 Personal project |
 
 <br>
 
@@ -55,9 +56,34 @@ Many projects look green on the board until it's too late. This puts 11 warning 
 
 <img src="assets/radar-hero.png" width="600" alt="Project early warning radar: in week 7 the project board says On track, and the radar says Act now">
 
-**[Open the prototype →](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/)** · [Mid-project example](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/#example) · [Full write-up](early-warning-radar/)
+**[Open the prototype →](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/)** · [Mid-project example](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/#example) · [Product walkthrough (PDF)](assets/Early-Warning-Radar-Walkthrough.pdf) · [Full write-up](early-warning-radar/)
 
 `HTML` `CSS` `JavaScript` `No sign-in`
+
+</td></tr>
+</table>
+
+<br>
+<br>
+
+<table>
+<tr><th align="left">
+
+## 3 · SOW to delivery plan agent
+
+</th></tr>
+<tr><td>
+
+**From a contract document to a first plan.**
+Paste a Statement of Work into a chat. An AI agent drafts the scope, milestones, resources, risks and the questions to ask the customer. It also adds up the numbers. In one test, it found 400 users that nobody had planned for.
+
+🔵 Personal project. Tested only a few times, with SOWs I made up.
+
+<img src="assets/sow-hero.png" width="420" alt="The SOW says 5,000 users, the rollout adds up to 4,600 users, and the agent says 400 are missing">
+
+**[See an example →](https://nrnitinrawal-2608.github.io/Products-Showcase/sow-to-delivery-plan/)** · [Product walkthrough (PDF)](assets/SOW-Agent-Walkthrough.pdf) · [Full write-up](sow-to-delivery-plan/)
+
+`n8n` `Google Gemini` `No code`
 
 </td></tr>
 </table>

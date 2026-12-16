@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1C1B1A">
 <title>Nitin Rawal · Products</title>
-<meta name="description" content="Real products I design and ship with AI: OrdersIn, a WhatsApp-first order book for home kitchens, and Project early warning radar, a prototype that shows a project manager which project to look at first.">
+<meta name="description" content="Real products I design and ship with AI: OrdersIn, a WhatsApp-first order book for home kitchens, Project early warning radar, a prototype that shows a project manager which project to look at first, and an n8n agent that drafts a delivery plan from a Statement of Work.">
 <meta property="og:title" content="Nitin Rawal · Products built with AI">
-<meta property="og:description" content="OrdersIn, a WhatsApp-first order book for home kitchens, and Project early warning radar, a prototype for project managers.">
-<meta property="og:image" content="https://nrnitinrawal-2608.github.io/Products-Showcase/assets/og.png">
+<meta property="og:description" content="OrdersIn for home kitchens, an early warning radar for project managers, and an agent that drafts a delivery plan from a Statement of Work.">
+<meta property="og:image" content="https://nrnitinrawal-2608.github.io/Products-Showcase/assets/og-showcase.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://nrnitinrawal-2608.github.io/Products-Showcase/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230066CC'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='34' text-anchor='middle' fill='white'%3ENR%3C/text%3E%3C/svg%3E">
 <style>
 @font-face{font-family:GSF;src:url(assets/fonts/GoogleSansFlex.woff2) format('woff2');font-weight:100 1000;font-display:swap}
-@font-face{font-family:Bungee;src:url(assets/fonts/Bungee.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Chivo;font-weight:700;src:url(assets/fonts/ChivoMono-700.woff2) format('woff2');font-display:swap}
-:root{--ink:#111;--soft:#4A4F57;--dim:#777C85;--line:#E6E8EC;--bg:#1C1B1A;--pale:#F5F3F0;--mute:#B9B4AD;--edge:#3D3A37;--card:#F6F7F9;--blue:#0066CC;
-  --night:#120E2A;--mari:#FFB627;--chalk:#FFF4E0}
+:root{--ink:#111;--soft:#4A4F57;--dim:#777C85;--line:#E6E8EC;--bg:#1C1B1A;--pale:#F5F3F0;--mute:#B9B4AD;--edge:#3D3A37;--card:#F6F7F9;--blue:#0066CC;--mari:#FFB627}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--pale);font-family:GSF,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
@@ -67,19 +67,18 @@ section.p{margin:48px 0;color:var(--ink);border-radius:28px;overflow:hidden;disp
 .ra .note{font-size:13px;margin-top:14px}
 .ra .img{background:#fff}
 .ra .img img{object-position:0 0}
-/* Auto Rash */
-.ar .img{background:#140F2E}
-.ar .img img{object-fit:cover;object-position:50% 40%}
-.ar{background:radial-gradient(120% 90% at 0% 0%,#3B1D4F 0%,var(--night) 60%);color:var(--chalk)}
-.ar .badge{background:rgba(255,182,39,.14);border:1px solid rgba(255,182,39,.45);color:var(--mari)}
-.ar .badge i{background:var(--mari)}
-.ar .title{font-family:Bungee,Impact,sans-serif;font-size:clamp(44px,6vw,64px);line-height:.9;color:var(--mari);margin-top:18px;text-shadow:0 4px 0 #0B0819;letter-spacing:.01em}
-.ar .tagline{font-family:Chivo,ui-monospace,monospace;font-weight:700;font-size:clamp(17px,2vw,20px);line-height:1.45}
-.ar .desc{color:rgba(255,244,224,.78)}
-.ar .stack{color:rgba(255,244,224,.6)}
-.ar .btn.pri{background:var(--mari);color:#0B0819}
-.ar .btn.sec{border-color:rgba(255,244,224,.35);color:var(--chalk)}
-.ar .note{font-size:13px;color:rgba(255,244,224,.55);margin-top:14px}
+/* SOW to delivery plan agent */
+.so{background:#F1F7F5;border:1px solid #D8E4E0}
+.so .badge{background:#fff;border:1px solid #D8E4E0}
+.so .badge i{background:#3C9A86}
+.so .title{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.015em;margin:18px 0 0}
+.so .tagline{margin-top:10px}
+.so .desc{color:var(--soft)}
+.so .stack,.so .note{color:#5A6A66}
+.so .btn.pri{background:#1F6F60;color:#fff}
+.so .btn.sec{background:#fff;border-color:#C9DAD5;color:var(--ink)}
+.so .note{font-size:13px;margin-top:14px}
+.so .img{background:#F1F7F5}
 .more{border:2px dashed var(--edge);border-radius:24px;padding:26px 30px;color:var(--mute);font-size:16px;margin:28px 0 0}
 .more b{color:var(--pale)}
 footer{padding:44px 0 60px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -99,7 +98,7 @@ footer a{color:var(--mari);text-decoration:none;font-weight:600}
 <header>
   <div class="who">Nitin Rawal</div>
   <h1>I build real products <em>with AI.</em></h1>
-  <p class="intro">Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. Claude Code writes the code.</p>
+  <p class="intro">Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. For the two apps, Claude Code writes the code.</p>
   <div class="how">
     <div><b>Decide</b>What to build, what it should feel like, and what to cut.</div>
     <div><b>Test for real</b>On real phones, with real users, until it holds up.</div>
@@ -135,11 +134,29 @@ footer a{color:var(--mari);text-decoration:none;font-weight:600}
     <div class="btns">
       <a class="btn pri" href="early-warning-radar/">Open the prototype →</a>
       <a class="btn sec" href="early-warning-radar/#example">See a mid-project example</a>
+      <a class="btn sec" href="assets/Early-Warning-Radar-Walkthrough.pdf">Product walkthrough (PDF)</a>
       <a class="btn sec" href="https://github.com/nrnitinrawal-2608/Products-Showcase/tree/main/early-warning-radar">Full write-up</a>
     </div>
     <p class="note">No sign-in needed. It hasn't been used on live projects yet, and the limits are starting guesses.</p>
   </div>
   <div class="img"><img src="assets/radar-hero.png" alt="Project early warning radar: in week 7 the project board says On track, and the radar says Act now"></div>
+</section>
+
+<section class="p so">
+  <div class="txt">
+    <span class="badge"><i></i>Personal project · tested only with made-up SOWs</span>
+    <h2 class="title">SOW to delivery plan agent</h2>
+    <p class="tagline">From a contract document to a first plan.</p>
+    <p class="desc">Paste a Statement of Work into a chat. An AI agent drafts the scope, milestones, resources, risks and the questions to ask the customer. It also adds up the numbers. In one test, it found 400 users that nobody had planned for.</p>
+    <div class="stack">n8n · Google Gemini · No code</div>
+    <div class="btns">
+      <a class="btn pri" href="sow-to-delivery-plan/">See an example →</a>
+      <a class="btn sec" href="assets/SOW-Agent-Walkthrough.pdf">Product walkthrough (PDF)</a>
+      <a class="btn sec" href="https://github.com/nrnitinrawal-2608/Products-Showcase/tree/main/sow-to-delivery-plan">Full write-up</a>
+    </div>
+    <p class="note">It runs in n8n, so there is no live version here. The example shows a saved result.</p>
+  </div>
+  <div class="img"><img src="assets/sow-hero.png" alt="The SOW says 5,000 users, the rollout adds up to 4,600 users, and the agent says 400 are missing"></div>
 </section>
 
 <div class="more"><b>More on the way.</b> Each new project lands here when it's live.</div>

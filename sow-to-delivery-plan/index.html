@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOW to delivery plan agent · Nitin Rawal</title>
+<meta name="description" content="An n8n agent that drafts a delivery plan from a Statement of Work, and checks if the numbers add up. Personal project with made-up SOWs.">
+<meta property="og:title" content="SOW to delivery plan agent">
+<meta property="og:description" content="Paste a Statement of Work. Get a first draft of the delivery plan, with the numbers checked. Personal project with made-up SOWs.">
+<meta property="og:image" content="https://nrnitinrawal-2608.github.io/Products-Showcase/assets/og-sow.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://nrnitinrawal-2608.github.io/Products-Showcase/sow-to-delivery-plan/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:GSF;src:url(../assets/fonts/GoogleSansFlex.woff2) format('woff2');font-weight:100 1000;font-display:swap}
+:root{--ink:#1b2233;--soft:#505a6b;--line:#d8e4e0;--pale:#f1f7f5;--tint:#dcede8;--acc:#1f6f60}
+*{box-sizing:border-box}body{margin:0;font-family:GSF,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.5;font-size:17px}
+.w{max-width:1080px;margin:0 auto;padding:0 24px}a{color:var(--acc)}
+header{background:var(--pale);padding:28px 0 52px}.back{font-weight:600;font-size:15px}
+h1{font-size:clamp(34px,5.4vw,54px);line-height:1.06;letter-spacing:-.025em;margin:34px 0 14px;font-weight:650}h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.015em;margin:56px 0 10px;font-weight:650}h3{font-size:19px;margin:0 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:68ch;color:var(--soft)}.lead{font-size:clamp(18px,2.2vw,22px)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 18px}.btn{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:10px;border:1.5px solid var(--acc);background:#fff;font-weight:650;text-decoration:none}.btn.pri{background:var(--acc);color:#fff}.btn:hover{box-shadow:0 0 0 4px #1f6f6033}:focus-visible{outline:3px solid #f08c00;outline-offset:3px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}.box{background:var(--pale);border-radius:16px;padding:22px 24px;color:var(--soft)}.box h3{color:var(--ink)}.num b{display:block;font-size:44px;line-height:1.15;color:var(--ink);letter-spacing:-.02em;font-weight:650}.no{background:#fbe3e0;color:#7d2a22}.no b{color:#a32a20}
+blockquote{margin:18px 0;border:1px solid var(--line);border-radius:16px;padding:20px 24px}blockquote small{display:block;color:var(--soft);font-size:14px;margin-bottom:4px}
+table{border-collapse:separate;border-spacing:0;width:100%;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15.5px;margin:20px 0}th{background:var(--tint);text-align:left}td,th{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}td+td,th+th{border-left:1px solid var(--line)}tr:last-child td{border-bottom:0}td:first-child{white-space:nowrap}
+ul,ol{margin:0;padding-left:22px;color:var(--soft)}li{margin-bottom:7px}code{background:var(--pale);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:15px}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 44px;color:var(--soft);font-size:15px}
+@media(max-width:760px){.g3{grid-template-columns:1fr}table,tbody{display:block}thead{display:none}tr{display:block;padding:12px 16px;border-bottom:1px solid var(--line)}tr:last-child{border:0}td,td:first-child{display:block;border:0!important;padding:3px 0;white-space:normal}td::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<a class="back" href="../">← All projects</a>
+<h1>SOW to delivery plan agent</h1>
+<p class="lead">Paste a Statement of Work (SOW). Get a first draft of the delivery plan, with the numbers checked.</p>
+<div class="btns"><a class="btn pri" href="../assets/SOW-Agent-Walkthrough.pdf">See the walkthrough (PDF)</a><a class="btn" href="SOW_to_Delivery_Plan_Agent.json" download>Download the n8n workflow</a><a class="btn" href="https://github.com/nrnitinrawal-2608/Products-Showcase/tree/main/sow-to-delivery-plan">Full write-up</a></div>
+<p>This is a personal project. The agent runs in n8n, so this page shows a saved result, not a live version. The SOW is made up.</p>
+</div></header>
+<main class="w">
+<h2>1. What I pasted in</h2>
+<blockquote>"Migrate 5,000 users from an on-prem proxy to a cloud SWG in 12 weeks. Pilot: 100 users. Wave 1: 1,200. Wave 2: 1,800. Wave 3: 1,500. 2 weeks of hypercare after the final wave."</blockquote>
+<p>The total is wrong on purpose. I wanted to see if the agent would notice.</p>
+<h2>2. It noticed</h2>
+<div class="g3"><div class="box num">The SOW says<b>5,000</b>users in total</div><div class="box num">Pilot and three waves<b>4,600</b>100 + 1,200 + 1,800 + 1,500</div><div class="box num no">No wave for<b>400</b>users</div></div>
+<blockquote><small>The question it wrote for the customer</small>"Where are the remaining 400 users (e.g., added to Wave 3, a separate Wave 4, or out of scope/contractors)?"</blockquote>
+<h2>3. The plan it drafted</h2>
+<p>This is the milestone part, shortened. It also writes the scope, assumptions, resources, risks and questions. <a href="screenshots/03-self-check.png">See the full original result</a>.</p>
+<table><thead><tr><th>Week</th><th>Phase</th><th>Deliverables</th><th>What must be true before moving on</th></tr></thead><tbody><tr><td data-l="Week">1–2</td><td data-l="Phase"><b>Discovery and design</b></td><td data-l="Deliverables">High-level and low-level design, policy matrix</td><td data-l="Before moving on">Architecture approved; tenant provisioned and integrated with IdP</td></tr><tr><td data-l="Week">3–4</td><td data-l="Phase"><b>Pilot (100 users)</b></td><td data-l="Deliverables">Pilot test report, user message templates, support playbook</td><td data-l="Before moving on">Pilot exit criteria met; CAB approval for Wave 1</td></tr><tr><td data-l="Week">5–6</td><td data-l="Phase"><b>Wave 1 (1,200 users)</b></td><td data-l="Deliverables">Wave 1 completion report, updated exception log</td><td data-l="Before moving on">Wave 1 sign-off; rollback threshold not breached; CAB approval for Wave 2</td></tr><tr><td data-l="Week">7–8</td><td data-l="Phase"><b>Wave 2 (1,800 users)</b></td><td data-l="Deliverables">Wave 2 completion report</td><td data-l="Before moving on">Wave 2 sign-off; operational stability maintained; CAB approval for Wave 3</td></tr><tr><td data-l="Week">9–10</td><td data-l="Phase"><b>Wave 3 (1,500 users)</b></td><td data-l="Deliverables">Migration sign-off, operations handover deck</td><td data-l="Before moving on">All defined users migrated to Cloud SWG; zero Sev-1 incidents open</td></tr><tr><td data-l="Week">11–12</td><td data-l="Phase"><b>Hypercare and handover</b></td><td data-l="Deliverables">Project closure report, knowledge transfer, runbook</td><td data-l="Before moving on">Client formal sign-off on transition to business as usual</td></tr></tbody></table>
+<h2>4. How it works</h2>
+<p>I paste the SOW into a chat. The AI agent holds my instructions and the format I want. It uses three things:</p>
+<div class="g3"><div class="box"><h3>Google Gemini</h3>Writes the plan. Tries again if it is busy.</div><div class="box"><h3>Memory</h3>So I can say "Move the pilot to Week 5", and it <a href="screenshots/02-memory-update.png">updates the plan</a>.</div><div class="box"><h3>Calculator</h3>Adds up the users and the weeks.</div></div>
+<h2>5. What it can't do yet</h2>
+<ul><li>I've only run a few tests, so a person must check every plan.</li><li>You paste text. It can't read a PDF.</li><li>The number check is an instruction to the AI, so it could be missed. Next, I'd use a fixed rule for that.</li></ul>
+<h2>6. Run it yourself</h2>
+<ol><li>Download the n8n workflow from the top of this page.</li><li>In n8n, open a new workflow. Click the three dots at the top right, then <b>Import from File</b>.</li><li>Open the Google Gemini part, and add your own free Gemini key.</li><li>Save, open the chat, and paste a made-up SOW. Don't use real customer documents.</li></ol>
+</main>
+<footer><div class="w">Nitin Rawal · <a href="../">All projects</a></div></footer>
+</body>
+</html>
