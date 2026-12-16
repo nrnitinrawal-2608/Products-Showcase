@@ -1,6 +1,6 @@
 # Products I build with AI
 
-**Nitin Rawal** · Some for real businesses, some just for fun. On every one, I own the product, the design, the testing and the release calls. [Claude Code](https://claude.com/claude-code) writes the code.
+**Nitin Rawal** · Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. [Claude Code](https://claude.com/claude-code) writes the code.
 
 🌐 **Portfolio page:** [nrnitinrawal-2608.github.io/Products-Showcase](https://nrnitinrawal-2608.github.io/Products-Showcase/)
 

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1C1B1A">
 <title>Nitin Rawal · Products</title>
 <meta name="description" content="Real products I design and ship with AI: OrdersIn, a WhatsApp-first order book for home kitchens, and Project early warning radar, a prototype that shows a project manager which project to look at first.">
 <meta property="og:title" content="Nitin Rawal · Products built with AI">
@@ -15,22 +16,22 @@
 @font-face{font-family:GSF;src:url(assets/fonts/GoogleSansFlex.woff2) format('woff2');font-weight:100 1000;font-display:swap}
 @font-face{font-family:Bungee;src:url(assets/fonts/Bungee.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Chivo;font-weight:700;src:url(assets/fonts/ChivoMono-700.woff2) format('woff2');font-display:swap}
-:root{--ink:#111;--soft:#4A4F57;--dim:#777C85;--line:#E6E8EC;--bg:#fff;--card:#F6F7F9;--blue:#0066CC;
+:root{--ink:#111;--soft:#4A4F57;--dim:#777C85;--line:#E6E8EC;--bg:#1C1B1A;--pale:#F5F3F0;--mute:#B9B4AD;--edge:#3D3A37;--card:#F6F7F9;--blue:#0066CC;
   --night:#120E2A;--mari:#FFB627;--chalk:#FFF4E0}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:GSF,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--pale);font-family:GSF,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 header{padding:72px 0 40px}
-.who{font-size:15px;font-weight:600;color:var(--dim);letter-spacing:.02em}
+.who{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:.02em}
 h1{font-size:clamp(34px,6vw,58px);line-height:1.05;letter-spacing:-.02em;margin:12px 0 0;font-weight:600}
-h1 em{font-style:normal;color:var(--blue)}
-.intro{font-size:clamp(17px,2.2vw,20px);color:var(--soft);max-width:720px;margin:20px 0 0}
+h1 em{font-style:normal;color:var(--mari)}
+.intro{font-size:clamp(17px,2.2vw,20px);color:var(--mute);max-width:720px;margin:20px 0 0}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
-.how div{border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:15px;color:var(--soft)}
-.how b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
-section.p{margin:28px 0;border-radius:28px;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr}
+.how div{background:#272523;border:1px solid var(--edge);border-radius:16px;padding:16px 18px;font-size:15px;color:var(--mute)}
+.how b{display:block;color:var(--pale);font-size:16px;margin-bottom:2px}
+section.p{margin:48px 0;color:var(--ink);border-radius:28px;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr}
 .p .txt{padding:44px 44px 40px}
 .p .img{position:relative;min-height:360px}
 .p .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -79,16 +80,17 @@ section.p{margin:28px 0;border-radius:28px;overflow:hidden;display:grid;grid-tem
 .ar .btn.pri{background:var(--mari);color:#0B0819}
 .ar .btn.sec{border-color:rgba(255,244,224,.35);color:var(--chalk)}
 .ar .note{font-size:13px;color:rgba(255,244,224,.55);margin-top:14px}
-.more{border:2px dashed var(--line);border-radius:24px;padding:26px 30px;color:var(--dim);font-size:16px;margin:28px 0 0}
-.more b{color:var(--ink)}
-footer{padding:44px 0 60px;color:var(--dim);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-footer a{color:var(--blue);text-decoration:none;font-weight:600}
+.more{border:2px dashed var(--edge);border-radius:24px;padding:26px 30px;color:var(--mute);font-size:16px;margin:28px 0 0}
+.more b{color:var(--pale)}
+footer{padding:44px 0 60px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:var(--mari);text-decoration:none;font-weight:600}
 @media (max-width:820px){
   section.p{grid-template-columns:1fr}
   .p .img{min-height:300px;order:-1}
   .p .txt{padding:30px 24px 30px}
   .how{grid-template-columns:1fr}
   header{padding:48px 0 24px}
+  section.p{margin:36px 0}
 }
 </style>
 </head>
@@ -97,7 +99,7 @@ footer a{color:var(--blue);text-decoration:none;font-weight:600}
 <header>
   <div class="who">Nitin Rawal</div>
   <h1>I build real products <em>with AI.</em></h1>
-  <p class="intro">Some for real businesses, some just for fun. On every one, I own the product, the design, the testing and the release calls. Claude Code writes the code.</p>
+  <p class="intro">Some are for real businesses. All of them started because I was curious. On every one, I own the product, the design, the testing and the release calls. Claude Code writes the code.</p>
   <div class="how">
     <div><b>Decide</b>What to build, what it should feel like, and what to cut.</div>
     <div><b>Test for real</b>On real phones, with real users, until it holds up.</div>
