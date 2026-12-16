@@ -4,28 +4,51 @@ const T = '2026-12-16', d = n => R.addDays(T, n); let n = 0;
 const test = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const base = x => Object.assign(R.blank('x'), { account: 'A', project: 'P' }, x);
 
-test('gives the same result as the original spreadsheet: the bad example', () => {
-  const p = base({ end: d(25), budget: 400, used: 368, changes: [{ type: 'Quote', amount: 0, date: d(-20) }, { type: 'Change order', amount: 0, date: d(-10) }],
+test('the spreadsheet examples: the bad one is Act now, the good one is OK', () => {
+  const bad = R.assess(base({ end: d(25), budget: 400, used: 368, changes: [{ type: 'Quote', amount: 0, date: d(-20) }, { type: 'Change order', amount: 0, date: d(-10) }],
     cases: [{ status: 'Open', opened: d(-40) }], mail: { lastIn: d(-2), lastOut: d(-13), waiting: d(-12), chases: 3, words: true }, health: 'Hot',
-    answers: { J1: { yes: true, date: T }, J2: { yes: true, date: T } }, handover: ['Y', 'Y', 'Y', 'N', 'N', 'Y', 'N', 'Y', 'Y', 'Y'] });
-  const a = R.assess(p, T);
-  assert.equal(a.alert, 'Act now'); assert.equal(a.reds, 6); assert.equal(a.next, 9);
-  // The spreadsheet counts the PM answers twice (5 ambers). Here each sign counts once (4).
-  assert.equal(a.ambers, 4); assert.equal(a.m.burn, 92); assert.equal(a.m.cases, 40); assert.equal(a.m.silence, 2);
+    answers: { J1: { yes: true, date: T }, J2: { yes: true, date: T } }, handover: ['Y', 'Y', 'Y', 'N', 'N', 'Y', 'N', 'Y', 'Y', 'Y'] }), T);
+  assert.equal(bad.alert, 'Act now'); assert.equal(bad.next, 9); assert.equal(bad.prio, 'High'); assert.equal(bad.m.burn, 92); assert.equal(bad.m.cases, 40);
+  const good = R.assess(base({ end: d(150), budget: 300, used: 120, changes: [], cases: [{ status: 'Closed', opened: d(-60) }], mail: { lastIn: d(-4), lastOut: d(-3), waiting: '', chases: 0, words: false } }), T);
+  assert.equal(good.alert, 'OK'); assert.equal(good.reds + good.ambers, 0);
 });
-test('gives the same result as the original spreadsheet: the good example', () => {
-  const a = R.assess(base({ end: d(150), budget: 300, used: 120, changes: [], cases: [{ status: 'Closed', opened: d(-60) }], mail: { lastIn: d(-4), lastOut: d(-3), waiting: '', chases: 0, words: false } }), T);
-  assert.equal(a.alert, 'OK'); assert.equal(a.reds + a.ambers, 0);
-});
-test('every limit switches exactly on its number', () => {
-  const ok = { term: 61, burn: 69.9, free: 0, cases: 29, unanswered: 6, silence: 20, chases: 1, words: false, health: 'Good', judge: 0, handover: 2 };
-  assert.equal(R.score(ok).alert, 'OK');
-  for (const [k, l] of Object.entries(R.LIMITS)) {
-    assert.equal(R.score({ ...ok, [k]: l.amber }).levels[k], 'amber', k);
-    if (l.red != null) assert.equal(R.score({ ...ok, [k]: l.red }).levels[k], 'red', k);
+test('every limit switches exactly on its number, for all three priorities', () => {
+  for (const priority of R.PRIORITIES) {
+    const ok = { priority, term: 200, burn: 1, free: 0, cases: 0, unanswered: 0, silence: 0, chases: 0, words: false, health: 'Good', judge: 0, handover: 0 };
+    assert.equal(R.score(ok).alert, 'OK');
+    for (const [k, l] of Object.entries(R.RULES[priority])) {
+      const step = k === 'term' ? 1 : -1;
+      assert.equal(R.score({ ...ok, [k]: l.amber + step }).levels[k], 'ok', k);
+      assert.equal(R.score({ ...ok, [k]: l.amber }).levels[k], 'amber', k);
+      if (l.red != null) assert.equal(R.score({ ...ok, [k]: l.red }).levels[k], 'red', k);
+    }
   }
-  assert.equal(R.score({ ...ok, term: 60 }).alert, 'Watch'); assert.equal(R.score({ ...ok, term: 60, burn: 70 }).alert, 'Caution');
 });
+const mail = (waiting, last) => ({ mail: { lastIn: last, lastOut: last, waiting, chases: 0, words: false } });
+test('a customer waiting 5 working days is never OK', () => {
+  for (const priority of R.PRIORITIES) assert.notEqual(R.assess(base({ priority, ...mail(R.workDaysAgo(T, 5), T) }), T).levels.unanswered, 'ok');
+  assert.equal(R.assess(base(mail(R.workDaysAgo(T, 5), T)), T).levels.unanswered, 'red');
+});
+test('silence depends on the project: hot, normal, or low priority with a planned call', () => {
+  const s = mail('', R.workDaysAgo(T, 4)), lv = x => R.assess(base({ ...s, ...x }), T).levels.silence;
+  assert.equal(lv({}), 'ok'); assert.equal(lv({ health: 'Hot' }), 'red'); assert.equal(lv({ priority: 'High' }), 'red');
+  const q = mail('', R.workDaysAgo(T, 12)), lw = x => R.assess(base({ ...q, priority: 'Low', ...x }), T).levels.silence;
+  assert.equal(lw({}), 'amber'); assert.equal(lw({ nextCall: d(5) }), 'ok'); assert.equal(lw({ nextCall: d(-1) }), 'amber'); assert.equal(lw({ nextCall: d(5), health: 'Hot' }), 'red');
+});
+test('weekends are not counted', () => { assert.equal(R.workDays('2026-12-11', '2026-12-14'), 1); assert.equal(R.workDays('2026-12-11', '2026-12-13'), 0); for (let i = 0; i < 7; i++) for (const n of [0, 1, 5, 9]) assert.equal(R.workDays(R.workDaysAgo(d(i), n), d(i)), n); });
+test('a project that is nearly finished is not red for hours', () => { const b = { budget: 100, used: 95 }; assert.equal(R.assess(base({ ...b, boardDone: 97 }), T).levels.burn, 'ok'); assert.equal(R.assess(base({ ...b, boardDone: 60 }), T).levels.burn, 'red'); });
+test('an explained sign is not counted, and comes back after two weeks', () => {
+  const x = n => R.assess(base({ end: d(10), fine: { term: { note: 'Renewal signed', date: d(-n) } } }), T);
+  assert.equal(x(0).levels.term, 'fine'); assert.equal(x(0).reds, 0); assert.equal(x(14).levels.term, 'red');
+});
+test('stricter warns earlier, softer warns later', () => {
+  for (const p of R.PRIORITIES) { const a = R.RULES[p], s = R.shift(a, -1), f = R.shift(a, 1); for (const k of Object.keys(a)) for (const c of Object.keys(a[k])) { if (k === 'term') assert.ok(s[k][c] > a[k][c] && f[k][c] < a[k][c]); else assert.ok(s[k][c] <= a[k][c] && f[k][c] > a[k][c], k); } }
+});
+test('how many reds and ambers are needed can be changed', () => {
+  const m = { term: 60, burn: 70 }; assert.equal(R.score(m).alert, 'Caution'); assert.equal(R.score(m, { counts: { reds: 1, ambers: 3 } }).alert, 'Watch');
+  assert.equal(R.score({ term: 1 }, { counts: { reds: 2, ambers: 2 } }).alert, 'Caution');
+});
+test('every box has a plain reason', () => { for (const p of Sample.build(T).projects) { const m = R.measure(p, T); for (const s of R.SIGNS) assert.ok(!/undefined|null|NaN/.test(R.explain(s.key, m)), s.key); for (const g of R.GROUPS) { const x = R.group(g.key, m); assert.ok(x.lines.length && !/undefined|null|NaN/.test(x.text + x.lines), g.key); } } });
 test('missing data is never called OK', () => { const a = R.assess(base({}), T); assert.equal(a.alert, 'No data'); assert.equal(a.missing, 11); });
 test('a project on hold is not scored', () => assert.equal(R.assess(base({ status: 'On hold', end: d(1) }), T).alert, 'Not active'));
 test('an escalated case is red at any age', () => assert.equal(R.assess(base({ cases: [{ status: 'Open', opened: d(-1), escalated: true }] }), T).next, 4));
@@ -56,6 +79,8 @@ test('every template can be loaded back in', () => {
   for (const t of ['changes', 'cases', 'mail', 'health']) { const r = R.importFeed(ps, t, R.toCSV([R.FEEDS[t].cols, R.FEEDS[t].eg])); assert.ok(!r.error && !r.skipped.length, t); ps = r.projects; }
   assert.equal(R.assess(ps[0], T).alert, 'Act now');
 });
+test('an old email file with the word "Chases" still loads', () => { const p = [base({ account: 'Zed' })]; assert.equal(R.importFeed(p, 'mail', 'Account,Chases in 14 days\nZed,4').projects[0].mail.chases, 4); });
+test('a project file without a Priority column keeps the priority you set', () => { const p = [base({ account: 'Zed', project: 'P', priority: 'High' })]; assert.equal(R.importFeed(p, 'projects', 'Account,Project\nZed,P').projects[0].priority, 'High'); });
 test('exported cells cannot run as Excel formulas', () => assert.equal(R.toCSV([['=1+1', 'a,b']]), `'=1+1,"a,b"`));
 test('the example: caution in week 5, act now in week 7, the board turns in week 10', () => {
   const w = Sample.story(T), a = w.map(x => R.score(x.m).alert);
@@ -65,8 +90,8 @@ test('the example: caution in week 5, act now in week 7, the board turns in week
 test('the example ends on the same numbers as the live sample project', () => {
   const now = R.assess(Sample.build(T).projects[0], T).m, last = Sample.story(T)[11].m; assert.deepEqual(now, last);
 });
-test('sample projects cover every alert', () => {
-  const a = Sample.build(T).projects.map(p => R.assess(p, T).alert); console.log('    ' + a.join(' | '));
-  for (const x of ['Act now', 'Caution', 'Watch', 'OK', 'Not active']) assert.ok(a.includes(x), x);
+test('sample projects look the same on any day of the week', () => {
+  const want = ['Act now', 'Act now', 'Caution', 'Caution', 'Watch', 'OK', 'OK', 'Not active'];
+  for (let i = 0; i < 14; i++) assert.deepEqual(Sample.build(d(i)).projects.map(p => R.assess(p, d(i)).alert), want, 'day ' + i);
 });
 console.log(`\n${n} tests passed`);

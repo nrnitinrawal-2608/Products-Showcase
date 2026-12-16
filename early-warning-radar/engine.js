@@ -7,25 +7,47 @@
 
   // dir 'low' = smaller is worse. dir 'high' = bigger is worse. dir 'set' = fixed values, no limits to edit.
   const SIGNS = [
-    { key: 'term', label: 'Days left on the contract', short: 'Term', source: 'Project list', dir: 'low', unit: 'days' },
-    { key: 'burn', label: 'Hours used', short: 'Hours', source: 'Project list', dir: 'high', unit: '%' },
-    { key: 'free', label: 'Change orders and free work, last 90 days', short: 'Changes', source: 'CRM', dir: 'high', unit: '' },
-    { key: 'cases', label: 'Oldest open support case', short: 'Case age', source: 'Support tool', dir: 'high', unit: 'days' },
-    { key: 'unanswered', label: 'Customer question waiting for our reply', short: 'Waiting on us', source: 'Email', dir: 'high', unit: 'days' },
-    { key: 'silence', label: 'No contact either way', short: 'Silence', source: 'Email', dir: 'high', unit: 'days' },
-    { key: 'chases', label: 'Times we chased the customer, last 14 days', short: 'Chases', source: 'Email', dir: 'high', unit: '' },
-    { key: 'words', label: 'Customer is questioning the project', short: 'Worrying words', source: 'Email', dir: 'set', unit: '' },
-    { key: 'health', label: 'Customer success rating', short: 'CS rating', source: 'Customer success', dir: 'set', unit: '' },
-    { key: 'judge', label: "Project manager's own answers", short: 'PM answers', source: 'Project manager', dir: 'set', unit: '' },
-    { key: 'handover', label: 'Gaps in the sales handover', short: 'Handover', source: 'Handover checklist', dir: 'high', unit: 'gaps', amberOnly: true }
+    { key: 'term', group: 'contract', label: 'Contract term: days left', row: 'Contract term, days left', source: 'Project list', dir: 'low', unit: 'days', help: 'How many days are left before the contract ends.' },
+    { key: 'burn', group: 'hours', label: 'Hours used', row: 'Hours used', source: 'Project list', dir: 'high', unit: '%', help: 'How much of the hours budget is gone. It stays OK if the work is at least as far along as the hours.' },
+    { key: 'free', group: 'hours', label: 'Change orders and free work, last 90 days', row: 'Changes, last 90 days', source: 'CRM', dir: 'high', unit: '', help: 'Extra or free work keeps getting added. One is normal. Several can mean the scope was not clear.' },
+    { key: 'cases', group: 'support', label: 'Oldest open support case', row: 'Oldest support case, days', source: 'Support tool', dir: 'high', unit: 'days', help: 'How long the oldest support case has been open. An escalated case is always red.' },
+    { key: 'unanswered', group: 'contact', label: 'Customer is waiting for our reply', row: 'Waiting for our reply, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'The customer asked us something, and nobody has answered yet.' },
+    { key: 'silence', group: 'contact', label: 'No contact, from us or the customer', row: 'No contact, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'Nobody has written or spoken. On a low priority project this can wait for the next planned call. On a hot one it cannot.' },
+    { key: 'chases', group: 'contact', label: 'Follow-ups we sent, last 14 days', row: 'Follow-ups, last 14 days', source: 'Email', dir: 'high', unit: '', help: 'How many times we had to ask the customer again for the same thing.' },
+    { key: 'words', group: 'contact', label: 'Customer is questioning the project', row: 'Questioning the project', source: 'Email', dir: 'set', unit: '', help: 'The customer used words like "way forward", "refund" or "re-evaluate".' },
+    { key: 'health', group: 'team', label: 'Customer success rating', row: 'Customer success rating', source: 'Customer success', dir: 'set', unit: '', help: 'What the customer success team thinks. Hot means the customer is unhappy.' },
+    { key: 'judge', group: 'team', label: "Project manager's own answers", row: 'Project manager answers', source: 'Project manager', dir: 'set', unit: '', help: 'Ten yes or no questions about things no tool can see.' },
+    { key: 'handover', group: 'team', label: 'Gaps in the sales handover', row: 'Sales handover gaps', source: 'Handover checklist', dir: 'high', unit: 'gaps', amberOnly: true, help: 'Things sales did not pass on at the start, like success criteria or a named sponsor.' }
+  ];
+  const GROUPS = [
+    { key: 'contract', label: 'Contract term', help: 'Days left on the contract' },
+    { key: 'hours', label: 'Hours and changes', help: 'Hours used, and change orders or free work' },
+    { key: 'support', label: 'Support', help: 'The oldest open support case' },
+    { key: 'contact', label: 'Customer contact', help: 'Replies we owe, silence, follow-ups, and worrying words' },
+    { key: 'team', label: 'Team view', help: 'Customer success rating, project manager answers, and handover gaps' }
   ];
 
-  const LIMITS = {
-    term: { amber: 60, red: 30 }, burn: { amber: 70, red: 90 }, free: { amber: 1, red: 2 },
-    cases: { amber: 30, red: 45 }, unanswered: { amber: 7, red: 14 }, silence: { amber: 21, red: 35 },
-    chases: { amber: 2, red: 3 }, handover: { amber: 3 }
+  // Three sets of rules. An important project gets a warning earlier.
+  const PRIORITIES = ['High', 'Normal', 'Low'];
+  const RULES = {
+    High: { term: { amber: 90, red: 45 }, burn: { amber: 60, red: 80 }, free: { amber: 1, red: 2 }, cases: { amber: 15, red: 30 }, unanswered: { amber: 1, red: 2 }, silence: { amber: 2, red: 4 }, chases: { amber: 2, red: 3 }, handover: { amber: 1 } },
+    Normal: { term: { amber: 60, red: 30 }, burn: { amber: 70, red: 90 }, free: { amber: 1, red: 2 }, cases: { amber: 30, red: 45 }, unanswered: { amber: 2, red: 5 }, silence: { amber: 5, red: 10 }, chases: { amber: 2, red: 3 }, handover: { amber: 3 } },
+    Low: { term: { amber: 45, red: 20 }, burn: { amber: 80, red: 95 }, free: { amber: 2, red: 3 }, cases: { amber: 45, red: 60 }, unanswered: { amber: 3, red: 7 }, silence: { amber: 10, red: 20 }, chases: { amber: 3, red: 5 }, handover: { amber: 5 } }
   };
+  const COUNTS = { reds: 1, ambers: 2 };
   const FIRST_THREE = ['burn', 'cases', 'chases'];
+  const FINE_DAYS = 14;
+
+  // One step stricter (dir -1, warns earlier) or softer (dir 1, warns later).
+  function shift(set, dir) {
+    const out = JSON.parse(JSON.stringify(set));
+    SIGNS.filter(s => out[s.key]).forEach(s => {
+      const l = out[s.key], d = s.dir === 'low' ? -dir : dir;
+      Object.keys(l).forEach(k => { const step = s.key === 'burn' ? 5 : Math.max(1, Math.round(l[k] * 0.2)); l[k] = Math.max(s.dir === 'low' ? 0 : 1, l[k] + d * step); if (s.key === 'burn') l[k] = Math.min(100, l[k]); });
+      if (l.red != null && s.dir !== 'low') l.red = Math.max(l.red, l.amber);
+    });
+    return out;
+  }
 
   const QUESTIONS = [
     { id: 'J1', instant: true, text: 'Something was marked done, but I am not sure it is really fixed' },
@@ -60,9 +82,9 @@
     4: 'Raise the support case with the support manager',
     5: 'Agree one position with the account manager on free or extra work',
     6: 'Review hours against the remaining work with the delivery lead',
-    7: 'Send one summary of everything that is open',
+    7: 'Send the customer one summary of everything that is open',
     8: 'Make a joint plan with customer success',
-    check: 'Answer the 10 questions for this project',
+    check: 'Check the amber signs, then answer the 10 questions',
     watch: 'Nothing now. Look again next week',
     none: 'Nothing needed',
     nodata: 'Add some data for this project first'
@@ -85,83 +107,136 @@
     if (m) { const i = MONTHS.indexOf(m[2].toLowerCase()); return i < 0 ? null : iso(+m[3], i + 1, +m[1]); }
     return null;
   }
+  const niceDate = s => { const [, m, d] = s.split('-').map(Number), w = MONTHS[m - 1]; return `${d} ${w[0].toUpperCase()}${w.slice(1)}`; };
   const dayNo = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
   const addDays = (s, n) => new Date((dayNo(s) + n) * 864e5).toISOString().slice(0, 10);
   const since = (s, today) => Math.max(0, dayNo(today) - dayNo(s));
+  // Monday to Friday only, so a question sent on Friday is 1 day old on Monday. Public holidays are not known.
+  const isWork = n => { const d = ((n + 4) % 7 + 7) % 7; return d !== 0 && d !== 6; };
+  function workDays(s, today) { let n = 0; for (let d = dayNo(s) + 1, e = dayNo(today); d <= e; d++) if (isWork(d)) n++; return n; }
+  function workDaysAgo(today, n) { let d = dayNo(today); while (n > 0) { if (isWork(d)) n--; d--; } return addDays(today, d - dayNo(today)); }
 
   /* ---------- project -> numbers ---------- */
   // null = we have no data for this sign. That is shown as "No data", never as "OK".
   function measure(p, today) {
-    const m = {};
+    const m = { priority: p.priority || 'Normal', nextCall: p.nextCall && dayNo(p.nextCall) >= dayNo(today) ? p.nextCall : '', done: p.boardDone };
+    const past = d => d && dayNo(d) <= dayNo(today);
     m.term = p.end ? dayNo(p.end) - dayNo(today) : null;
-    m.burn = p.budget > 0 && p.used != null ? Math.round(p.used / p.budget * 1000) / 10 : null;
-    m.free = p.changes ? p.changes.filter(c => c.date && dayNo(today) - dayNo(c.date) <= 90 && (c.type === 'Change order' || c.amount === 0)).length : null;
-    const open = p.cases ? p.cases.filter(c => c.status !== 'Closed') : null;
+    m.burn = p.budget > 0 && p.used != null ? Math.round(p.used / p.budget * 100) : null;
+    m.free = p.changes ? p.changes.filter(c => past(c.date) && dayNo(today) - dayNo(c.date) <= 90 && (c.type === 'Change order' || c.amount === 0)).length : null;
+    const open = p.cases ? p.cases.filter(c => c.status !== 'Closed' && (!c.opened || past(c.opened))) : null;
     m.cases = open ? open.reduce((a, c) => c.opened ? Math.max(a, since(c.opened, today)) : a, 0) : null;
     m.escalated = !!open && open.some(c => c.escalated);
     const e = p.mail;
-    m.unanswered = e ? (e.waiting ? since(e.waiting, today) : 0) : null;
+    m.unanswered = e ? (e.waiting ? workDays(e.waiting, today) : 0) : null;
     const last = e ? [e.lastIn, e.lastOut].filter(Boolean).sort().pop() : null;
-    m.silence = last ? since(last, today) : null;
+    m.silence = last ? workDays(last, today) : null;
     m.chases = e && e.chases != null ? e.chases : null;
     m.words = e && e.words != null ? !!e.words : null;
     m.health = p.health || null;
-    const ans = Object.entries(p.answers || {}).filter(([, a]) => dayNo(today) - dayNo(a.date) <= ANSWER_DAYS);
+    const ans = Object.entries(p.answers || {}).filter(([, a]) => past(a.date) && dayNo(today) - dayNo(a.date) <= ANSWER_DAYS);
     const yes = ans.filter(([, a]) => a.yes && !a.explained).map(([id]) => id);
     m.judge = ans.length ? yes.length : null;
     m.instant = yes.some(id => QUESTIONS.find(q => q.id === id && q.instant));
     const h = (p.handover || []).filter(Boolean);
     m.handover = h.length ? h.filter(x => x === 'N').length : null;
+    m.fine = Object.keys(p.fine || {}).filter(k => past(p.fine[k].date) && dayNo(today) - dayNo(p.fine[k].date) < FINE_DAYS);
     return m;
   }
 
-  function level(key, m, limits) {
+  // A project in trouble gets the High rules, whatever its priority says.
+  const bumped = m => m.words ? 'the customer is questioning the project' : m.health === 'Hot' || m.health === 'Very hot' ? `customer success rates it ${m.health}` : m.escalated ? 'a support case is escalated' : '';
+  const rulesFor = m => bumped(m) ? 'High' : m.priority || 'Normal';
+  const setup = o => ({ rules: (o && o.rules) || RULES, counts: (o && o.counts) || COUNTS, off: (o && o.off) || [] });
+
+  function level(key, m, limits, prio) {
     const v = m[key], l = limits[key], s = SIGNS.find(x => x.key === key);
     if (key === 'cases' && m.escalated) return 'red';
     if (v == null) return 'none';
     if (key === 'words') return v ? 'red' : 'ok';
     if (key === 'health') return v === 'Very hot' ? 'red' : v === 'Hot' ? 'amber' : 'ok';
     if (key === 'judge') return m.instant ? 'red' : v > 0 ? 'amber' : 'ok';
+    if (key === 'burn' && m.done != null && m.done >= v) return 'ok';
     const hit = x => x != null && (s.dir === 'low' ? v <= x : v >= x);
-    return !s.amberOnly && hit(l.red) ? 'red' : hit(l.amber) ? 'amber' : 'ok';
+    if (!s.amberOnly && hit(l.red)) return 'red';
+    if (key === 'silence' && prio === 'Low' && m.nextCall) return 'ok';
+    return hit(l.amber) ? 'amber' : 'ok';
   }
 
   function score(m, opts) {
-    const limits = (opts && opts.limits) || LIMITS, off = (opts && opts.off) || [];
-    const levels = {};
-    SIGNS.forEach(s => { levels[s.key] = off.includes(s.key) ? 'off' : level(s.key, m, limits); });
+    const { rules, counts, off } = setup(opts), prio = rulesFor(m), limits = rules[prio], levels = {};
+    SIGNS.forEach(s => {
+      const x = off.includes(s.key) ? 'off' : level(s.key, m, limits, prio);
+      levels[s.key] = (x === 'red' || x === 'amber') && (m.fine || []).includes(s.key) ? 'fine' : x;
+    });
     const n = k => Object.values(levels).filter(x => x === k).length;
-    const reds = n('red'), ambers = n('amber'), missing = n('none');
-    const on = SIGNS.length - n('off');
-    const alert = reds ? 'Act now' : ambers >= 2 ? 'Caution' : ambers ? 'Watch' : missing === on ? 'No data' : 'OK';
+    const reds = n('red'), ambers = n('amber'), missing = n('none'), on = SIGNS.length - n('off');
+    const alert = reds >= counts.reds ? 'Act now' : reds || ambers >= counts.ambers ? 'Caution' : ambers ? 'Watch' : missing === on ? 'No data' : 'OK';
     const red = k => levels[k] === 'red';
     const next = red('words') || red('judge') ? 9 : red('unanswered') ? 1 : red('silence') ? 2 : red('term') ? 3 :
       red('cases') ? 4 : red('free') ? 5 : red('burn') ? 6 : red('chases') ? 7 : red('health') ? 8 :
       alert === 'Caution' ? 'check' : alert === 'Watch' ? 'watch' : alert === 'No data' ? 'nodata' : 'none';
-    return { alert, levels, reds, ambers, missing, next };
+    return { alert, levels, reds, ambers, missing, next, prio };
   }
 
   function assess(p, today, opts) {
     const m = measure(p, today);
-    if (p.status !== 'Active') return { m, alert: 'Not active', levels: {}, reds: 0, ambers: 0, missing: 0, next: 'none' };
+    if (p.status !== 'Active') return { m, alert: 'Not active', levels: {}, reds: 0, ambers: 0, missing: 0, next: 'none', prio: m.priority };
     return Object.assign({ m }, score(m, opts));
+  }
+
+  // "Amber from 2, red from 5 working days"
+  function ruleText(key, l) {
+    const s = SIGNS.find(x => x.key === key), u = s.unit === '%' ? '%' : s.unit ? ' ' + s.unit : '';
+    if (key === 'words') return 'Yes is red.';
+    if (key === 'health') return 'Hot is amber, Very hot is red.';
+    if (key === 'judge') return 'Any yes is amber. Yes to question 1 or 2 is red.';
+    if (s.amberOnly) return `Amber from ${l[key].amber}${u}.`;
+    if (s.dir === 'low') return `Amber at ${l[key].amber}${u} or fewer, red at ${l[key].red} or fewer.`;
+    return s.unit === '%' ? `Amber from ${l[key].amber}%, red from ${l[key].red}%.` : `Amber from ${l[key].amber}, red from ${l[key].red}${u}.`;
+  }
+  const WORD = { red: 'Red', amber: 'Amber', ok: 'OK', none: 'No data', off: 'Switched off', fine: 'Explained' };
+  // The plain reason behind one coloured box.
+  function explain(key, m, opts) {
+    const { rules } = setup(opts), sc = score(m, opts), s = SIGNS.find(x => x.key === key), lv = sc.levels[key];
+    if (lv === 'off') return 'This sign is switched off on the Rules page.';
+    if (lv === 'none') return `No data yet. It comes from: ${s.source}.`;
+    const v = show(key, m), rule = ruleText(key, rules[sc.prio]) + (sc.prio !== 'Normal' && rules[sc.prio][key] ? ` This is the ${sc.prio} priority rule.` : '');
+    if (lv === 'fine') return `${v}. The project manager has explained this, so it is not counted for now.`;
+    if (key === 'cases' && m.escalated) return `${v}. An escalated case is always red.`;
+    if (key === 'burn' && m.done != null) { if (m.done >= m.burn) return `${v}, and ${m.done}% of the work is done. The work is keeping up, so this is OK.`; return `${v}, but only ${m.done}% of the work is done. ${rule}`; }
+    if (key === 'silence' && lv === 'ok' && sc.prio === 'Low' && m.nextCall) return `${v}. Low priority, and the next call is planned for ${niceDate(m.nextCall)}, so this is OK.`;
+    return `${v}. ${rule}`;
   }
   const ORDER = ['Act now', 'Caution', 'Watch', 'No data', 'OK', 'Not active'];
   const rank = (a, b) => ORDER.indexOf(a.alert) - ORDER.indexOf(b.alert) || b.reds - a.reds || b.ambers - a.ambers;
 
   function show(key, m) {
     const v = m[key];
-    if (key === 'cases' && m.escalated && v != null) return v + ' days, escalated';
+    if (key === 'cases' && m.escalated && v != null) return count(v, 'days') + ', escalated';
     if (v == null) return 'No data';
     if (key === 'words') return v ? 'Yes' : 'No';
     if (key === 'health') return String(v);
     if (key === 'judge') return v ? `${v} yes` : 'No problems';
-    if (key === 'term' && v < 0) return `Ended ${-v} days ago`;
+    if (key === 'term') return v < 0 ? `Ended ${count(-v, 'days')} ago` : `${count(v, 'days')} left`;
     if (key === 'cases' && !v) return 'None open';
-    if (key === 'unanswered' && !v) return 'None waiting';
-    if (key === 'burn') return v + '%';
-    const u = SIGNS.find(s => s.key === key).unit;
-    return u ? `${v} ${v === 1 ? u.replace(/s$/, '') : u}` : String(v);
+    if (key === 'unanswered' && !v) return 'Nobody is waiting';
+    if (key === 'silence' && !v) return 'Contact today';
+    if (key === 'chases') return v ? count(v, 'follow-ups') : 'None';
+    if (key === 'free') return v ? count(v, 'changes') : 'None';
+    if (key === 'burn') return v + '% used';
+    return count(v, SIGNS.find(s => s.key === key).unit);
+  }
+  const count = (n, w) => `${n} ${n === 1 ? w.replace(/s$/, '') : w}`;
+
+  // One box for each group: the worst sign decides the colour and the words.
+  const WORST = ['red', 'amber', 'fine', 'ok', 'none', 'off'];
+  function group(key, m, opts) {
+    const sc = score(m, opts), list = SIGNS.filter(s => s.group === key).map(s => ({ s, lv: sc.levels[s.key] }));
+    const top = list.slice().sort((a, b) => WORST.indexOf(a.lv) - WORST.indexOf(b.lv) || (b.s.key === 'words') - (a.s.key === 'words'))[0];
+    const short = { words: 'Questioning the project', unanswered: 'Reply owed ' + count(m.unanswered, 'days'), silence: 'Silent ' + count(m.silence, 'days'), health: 'Rated ' + m.health, judge: m.judge + ' risks noted', handover: count(m.handover, 'gaps'), cases: m.escalated ? 'Escalated' : m.cases + ' days old' };
+    const text = top.lv === 'red' || top.lv === 'amber' ? short[top.s.key] || show(top.s.key, m) : WORD[top.lv];
+    return { level: top.lv, text, lines: list.filter(x => x.lv !== 'off').map(x => `${x.s.label}: ${WORD[x.lv]}. ${explain(x.s.key, m, opts)}`) };
   }
 
   /* ---------- message drafts: facts filled in, the rest left in [brackets] ---------- */
@@ -207,11 +282,11 @@
   const nameKey = s => String(s).toLowerCase().replace(/[.,]/g, ' ').replace(/\b(pte|pvt|private|ltd|limited|inc|llc|plc|gmbh|corp|corporation|co)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
   const FEEDS = {
-    projects: { title: 'Project list', from: 'Your tracker, plus the board status from Jira', cols: ['Account', 'Project', 'Status', 'PM', 'End date', 'Hours budget', 'Hours used', 'Board status', 'Board % done'], need: ['Account', 'Project'],
-      eg: ['Contoso Retail', 'File share migration', 'Active', 'Asha', '2027-02-10', '600', '468', 'On track', '48'] },
+    projects: { title: 'Project list', from: 'Your tracker, plus the board status from Jira', cols: ['Account', 'Project', 'Status', 'PM', 'End date', 'Hours budget', 'Hours used', 'Board status', 'Board % done', 'Priority', 'Next call'], need: ['Account', 'Project'],
+      eg: ['Contoso Retail', 'File share migration', 'Active', 'Asha', '2027-02-10', '600', '468', 'On track', '48', 'High', '2027-01-12'] },
     changes: { title: 'Quotes and change orders', from: 'CRM', cols: ['Account', 'Type', 'Amount', 'Date', 'Note'], need: ['Account', 'Type', 'Date'], eg: ['Contoso Retail', 'Change order', '0', '2026-11-12', 'Two extra weeks, no charge'] },
     cases: { title: 'Support cases', from: 'Support tool', cols: ['Account', 'Case', 'Subject', 'Status', 'Opened', 'Escalated'], need: ['Account', 'Opened'], eg: ['Contoso Retail', '10482', 'Sync stops on large folders', 'Open', '2026-10-05', 'N'] },
-    mail: { title: 'Email summary', from: 'Your mailbox, one line for each customer', cols: ['Account', 'Last from customer', 'Last from us', 'Oldest question waiting', 'Chases in 14 days', 'Worrying words', 'Note'], need: ['Account'], eg: ['Contoso Retail', '2026-12-11', '2026-12-14', '2026-12-11', '3', 'Y', 'Asked about the way forward'] },
+    mail: { title: 'Email summary', from: 'Your mailbox, one line for each customer', cols: ['Account', 'Last from customer', 'Last from us', 'Oldest question waiting', 'Follow-ups in 14 days', 'Worrying words', 'Note'], need: ['Account'], eg: ['Contoso Retail', '2026-12-11', '2026-12-14', '2026-12-11', '3', 'Y', 'Asked about the way forward'] },
     health: { title: 'Customer success ratings', from: 'Customer success', cols: ['Account', 'Rating'], need: ['Account', 'Rating'], eg: ['Contoso Retail', 'Hot'] }
   };
   const pick = (v, list, dflt) => v ? list.find(x => x.toLowerCase() === v.toLowerCase()) || null : dflt;
@@ -223,10 +298,10 @@
     const feed = FEEDS[type], rows = parseCSV(text), skipped = [], out = JSON.parse(JSON.stringify(projects));
     const clean = s => s.toLowerCase().replace(/[^a-z0-9%]/g, '');
     if (!rows.length) return { error: 'The file is empty.' };
-    const head = rows[0].map(clean), at = c => head.indexOf(clean(c));
+    const head = rows[0].map(clean), at = c => { const i = head.indexOf(clean(c)); return i < 0 && c === 'Follow-ups in 14 days' ? head.indexOf('chasesin14days') : i; };
     const lost = feed.need.filter(c => at(c) < 0);
     if (lost.length) return { error: `I can't find this column: ${lost.join(', ')}. Download the template to see the right headings.` };
-    const good = [];
+    const good = [], touched = [];
     rows.slice(1).forEach((r, i) => {
       const g = c => at(c) < 0 ? '' : (r[at(c)] || ''), bad = [];
       const date = c => { const d = parseDate(g(c)); if (d === null) bad.push(`${c} "${g(c)}" is not clear, use 2026-12-16 or 16 Dec 2026`); return d || ''; };
@@ -236,9 +311,11 @@
       feed.need.forEach(c => { if (!g(c)) bad.push(`${c} is empty`); });
       const rec = { account: g('Account') };
       if (type === 'projects') Object.assign(rec, { project: g('Project'), status: one('Status', ['Active', 'On hold', 'Closed'], 'Active'), pm: g('PM'), end: date('End date'), budget: num('Hours budget'), used: num('Hours used'), board: one('Board status', ['On track', 'At risk', 'Late'], ''), boardDone: num('Board % done') });
+      if (type === 'projects' && at('Priority') >= 0) rec.priority = one('Priority', PRIORITIES, 'Normal');
+      if (type === 'projects' && at('Next call') >= 0) rec.nextCall = date('Next call');
       if (type === 'changes') Object.assign(rec, { type: one('Type', ['Quote', 'Change order'], ''), amount: num('Amount'), date: date('Date'), note: g('Note') });
       if (type === 'cases') Object.assign(rec, { id: g('Case'), subject: g('Subject'), status: /^(closed|resolved|done)$/i.test(g('Status')) ? 'Closed' : 'Open', opened: date('Opened'), escalated: yn('Escalated') });
-      if (type === 'mail') Object.assign(rec, { lastIn: date('Last from customer'), lastOut: date('Last from us'), waiting: date('Oldest question waiting'), chases: num('Chases in 14 days'), words: yn('Worrying words'), note: g('Note') });
+      if (type === 'mail') Object.assign(rec, { lastIn: date('Last from customer'), lastOut: date('Last from us'), waiting: date('Oldest question waiting'), chases: num('Follow-ups in 14 days'), words: yn('Worrying words'), note: g('Note') });
       if (type === 'health') rec.rating = one('Rating', ['Good', 'Hot', 'Very hot'], '');
       const key = nameKey(rec.account);
       if (type !== 'projects' && rec.account && !out.some(p => nameKey(p.account) === key)) bad.push(`"${rec.account}" is not in your project list`);
@@ -247,21 +324,24 @@
     if (!good.length) return { error: 'No rows could be used, so nothing was changed.', skipped };
     if (type === 'projects') good.forEach(([key, r]) => {
       const old = out.find(p => nameKey(p.account) === key && p.project.toLowerCase() === r.project.toLowerCase());
-      old ? Object.assign(old, r, { account: old.account }) : out.push(Object.assign(blank(newId()), r));
+      const p = old ? Object.assign(old, r, { account: old.account }) : Object.assign(blank(newId()), r);
+      if (!old) out.push(p);
+      touched.push(p.id);
     });
     else out.forEach(p => {
       const mine = good.filter(([k]) => k === nameKey(p.account)).map(([, r]) => { const c = Object.assign({}, r); delete c.account; return c; });
+      if (mine.length) touched.push(p.id);
       if (type === 'changes' || type === 'cases') p[type] = mine;
       if (type === 'mail') p.mail = mine.length ? mine[mine.length - 1] : null;
       if (type === 'health') p.health = mine.length ? mine[mine.length - 1].rating : '';
     });
-    return { projects: out, used: good.length, skipped };
+    return { projects: out, used: good.length, skipped, touched };
   }
-  const blank = id => ({ id, account: '', project: '', status: 'Active', pm: '', end: '', budget: null, used: null, board: '', boardDone: null, changes: null, cases: null, mail: null, health: '', answers: {}, handover: [] });
+  const blank = id => ({ id, account: '', project: '', status: 'Active', pm: '', end: '', budget: null, used: null, board: '', boardDone: null, changes: null, cases: null, mail: null, health: '', answers: {}, handover: [], priority: 'Normal', nextCall: '', due: '', remark: '', fine: {}, updated: '' });
 
   // Stops a cell like =HYPERLINK(...) from running when the file is opened in Excel.
   const csvCell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
 
-  return { SIGNS, LIMITS, FIRST_THREE, QUESTIONS, ANSWER_DAYS, HANDOVER, PHRASES, ACTIONS, FEEDS, parseDate, addDays, dayNo, measure, score, assess, rank, show, draft, findPhrases, parseCSV, nameKey, importFeed, blank, toCSV };
+  return { SIGNS, GROUPS, PRIORITIES, RULES, COUNTS, FIRST_THREE, FINE_DAYS, QUESTIONS, ANSWER_DAYS, HANDOVER, PHRASES, ACTIONS, FEEDS, WORD, parseDate, addDays, dayNo, workDays, workDaysAgo, shift, measure, bumped, rulesFor, score, assess, rank, show, ruleText, explain, group, draft, findPhrases, parseCSV, nameKey, importFeed, blank, toCSV };
 });

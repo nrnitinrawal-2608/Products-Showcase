@@ -1,20 +1,28 @@
 (() => {
   'use strict';
-  const R = window.Radar, $ = s => document.querySelector(s), view = $('#view'), KEY = 'early-warning-radar-v1';
+  const R = window.Radar, $ = s => document.querySelector(s), view = $('#view'), KEY = 'early-warning-radar-v2';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const nice = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const copy = o => JSON.parse(JSON.stringify(o));
-  const CLS = { 'Act now': 'red', Caution: 'amber', Watch: 'watch', OK: 'ok', 'No data': 'none', 'Not active': 'none' };
-  const SYM = { red: '!', amber: '~', ok: '', none: '?', off: '' }, WORD = { red: 'Red', amber: 'Amber', ok: 'OK', none: 'No data', off: 'Switched off' };
+  const CLS = { 'Act now': 'red', Caution: 'amber', Watch: 'watch', OK: 'good', 'No data': 'none', 'Not active': 'none' };
+  const WORD = R.WORD, lv = l => l === 'off' ? 'none' : l;
   const badge = a => `<span class="badge ${CLS[a]}">${esc(a)}</span>`;
+  const tip = lines => `data-tip="${esc([].concat(lines).join('\n'))}"`;
+  const MEANING = { 'Act now': 'Red', Caution: 'Amber', Watch: 'Pale amber', OK: 'Green', 'No data': 'Grey', 'Not active': 'Grey' };
+  const HINT = '<p class="hint"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10v6M11 5.6v.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><strong>Why is it red or amber?</strong> Move your mouse over any coloured box to see the reason. On a phone, tap the box.</span></p>';
 
   /* ---------- saving: only in this browser ---------- */
-  const fresh = () => Object.assign({ v: 1, sample: true, limits: copy(R.LIMITS), off: [], phrases: R.PHRASES.slice() }, Sample.build(today()));
-  const valid = s => s && s.v === 1 && Array.isArray(s.projects) && Array.isArray(s.log) && Array.isArray(s.history) && s.limits && Array.isArray(s.off) && s.projects.every(p => p && typeof p.id === 'string' && typeof p.account === 'string' && typeof p.project === 'string');
-  let state, before = null, week = 7;
-  try { const s = JSON.parse(localStorage.getItem(KEY)); state = valid(s) ? s : fresh(); } catch (e) { state = fresh(); }
+  const settings = () => ({ rules: copy(R.RULES), counts: copy(R.COUNTS), off: [], phrases: R.PHRASES.slice() });
+  const fresh = () => Object.assign({ v: 2, sample: true }, settings(), Sample.build(today()));
+  const okRules = r => r && R.PRIORITIES.every(p => r[p] && Object.entries(R.RULES[p]).every(([k, l]) => r[p][k] && Object.keys(l).every(c => typeof r[p][k][c] === 'number' && r[p][k][c] >= 0)));
+  const valid = s => s && s.v === 2 && Array.isArray(s.projects) && Array.isArray(s.log) && Array.isArray(s.history) && okRules(s.rules) && s.counts && s.counts.reds > 0 && s.counts.ambers > 0 && Array.isArray(s.off) && Array.isArray(s.phrases) && s.projects.every(p => p && typeof p.id === 'string' && typeof p.account === 'string' && typeof p.project === 'string');
+  // Data saved by the first version: keep the projects, use the new rules.
+  const upgrade = s => s && s.v === 1 && Array.isArray(s.projects) ? Object.assign({}, s, settings(), { v: 2, projects: s.projects.map(p => Object.assign(R.blank(p.id), p)) }) : s;
+  let state, before = null, week = 7, shown = 'week', only = '', who = '', set = 'Normal';
+  try { let s = JSON.parse(localStorage.getItem(KEY)); if (!s) { const o = JSON.parse(localStorage.getItem('early-warning-radar-v1')); s = o && !o.sample ? upgrade(o) : null; } state = valid(s) ? s : fresh(); } catch (e) { state = fresh(); }
+  const quiet = f => { f(state); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('This browser would not save that. Download a backup.'); } };
   function change(msg, f) {
     before = copy(state); f(state);
     let saved = true; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { saved = false; }
@@ -31,10 +39,10 @@
 
   const assess = p => R.assess(p, today(), state);
   const ranked = () => state.projects.map(p => ({ p, a: assess(p) })).sort((x, y) => R.rank(x.a, y.a));
-  const why = a => ['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${s.short}: ${R.show(s.key, a.m)}`));
+  const why = a => ['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${s.label} (${R.show(s.key, a.m)})`));
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const strip = a => `<div class="strip" role="img" aria-label="${esc(R.SIGNS.map(s => `${s.short} ${WORD[a.levels[s.key]]}`).join(', '))}">${R.SIGNS.map(s => `<i class="${a.levels[s.key] === 'off' ? 'none' : a.levels[s.key]}" title="${esc(`${s.label}: ${R.show(s.key, a.m)} (${WORD[a.levels[s.key]]})`)}">${SYM[a.levels[s.key]]}</i>`).join('')}</div>`;
-  const KEYS = '<div class="key"><span><i class="red">!</i> Past the red limit</span><span><i class="amber">~</i> Past the amber limit</span><span><i class="ok"></i> OK</span><span><i class="none">?</i> No data</span></div>';
+  const reason = a => a.alert === 'Not active' ? 'This project is not active, so it is not scored.' : [{ 'Act now': 'At least one sign is past its red limit.', Caution: 'Several signs need a look.', Watch: 'One sign is past its amber limit.', OK: 'No sign is past its limit.', 'No data': 'There is no data for this project yet.' }[a.alert], ...['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${WORD[l]}: ${s.label}`)), ...(a.missing ? [`${plural(a.missing, 'sign')} without data`] : [])];
+  const cellText = (key, m) => { const v = m[key]; return v == null ? '–' : key === 'burn' ? v + '%' : key === 'words' ? (v ? 'Yes' : 'No') : String(v); };
 
   /* ---------- the week by week picture ---------- */
   function heat(weeks, sel) {
@@ -42,9 +50,28 @@
     const B = { 'On track': 'ok', 'At risk': 'amber', Late: 'red' };
     return `<div class="scroll"><table class="heat"><thead><tr><th></th>${weeks.map(w => `<th scope="col">${esc(w.head)}</th>`).join('')}</tr></thead><tbody>
       <tr class="big"><th scope="row">Project board says</th>${weeks.map((w, i) => `<td class="${B[w.board] || 'none'}${c(i)}">${esc(w.board || '?')}</td>`).join('')}</tr>
-      <tr class="big"><th scope="row">This radar says</th>${sc.map((s, i) => `<td class="${CLS[s.alert]}${c(i)}">${s.alert}</td>`).join('')}</tr>
-      ${R.SIGNS.map(s => `<tr><th scope="row">${esc(s.short)}</th>${weeks.map((w, i) => { const l = sc[i].levels[s.key], v = w.m[s.key]; return `<td class="${l === 'off' ? 'none' : l}${c(i)}" title="${esc(`${s.label}: ${R.show(s.key, w.m)} (${WORD[l]})`)}">${esc(v == null ? '–' : s.key === 'burn' ? v + '%' : s.key === 'words' ? (v ? 'Yes' : 'No') : v)}</td>`; }).join('')}</tr>`).join('')}
+      <tr class="big"><th scope="row">This radar says</th>${sc.map((s, i) => `<td class="${CLS[s.alert]}${c(i)}" ${tip(reason(Object.assign({ m: weeks[i].m }, s)))}>${s.alert}</td>`).join('')}</tr>
+      ${R.SIGNS.map(s => `<tr><th scope="row" ${tip(s.help)}>${esc(s.row)}</th>${weeks.map((w, i) => { const l = sc[i].levels[s.key]; return `<td class="${lv(l)}${c(i)}" ${tip([`${s.label}: ${WORD[l]}`, R.explain(s.key, w.m, state)])}>${esc(cellText(s.key, w.m))}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div>`;
+  }
+
+  /* ---------- the main table ---------- */
+  function table(rows) {
+    const t = today(), dates = [...new Set(state.history.map(h => h.date))].filter(d => d < t).sort().slice(-5), n = { week: R.GROUPS.length, signs: R.SIGNS.length, trend: dates.length + 1 }[shown];
+    const mid = { week: R.GROUPS.map(g => `<th scope="col" ${tip(g.help)}>${esc(g.label)}</th>`), signs: R.SIGNS.map(s => `<th scope="col" ${tip(s.help)}>${esc(s.row)}</th>`), trend: [...dates.map(d => `<th scope="col">Week of ${esc(nice(d).replace(/ \d{4}$/, ''))}</th>`), '<th scope="col">This week</th>'] }[shown].join('');
+    const title = { week: 'Warning signs this week', signs: 'The 11 warning signs this week', trend: 'RAG status, week by week' }[shown], full = shown === 'week';
+    const cells = (p, a) => {
+      if (shown === 'trend') return dates.map(d => { const h = state.history.find(x => x.pid === p.id && x.date === d), l = nice(d).replace(/ \d{4}$/, ''); if (!h) return `<td class="c none" data-l="${esc(l)}">–</td>`; const s = R.score(h.m, state); return `<td class="c ${CLS[s.alert]}" data-l="${esc(l)}" ${tip(reason(Object.assign({ m: h.m }, s)))}>${s.alert}</td>`; }).join('') + `<td class="c ${CLS[a.alert]}" data-l="This week" ${tip(reason(a))}>${a.alert}</td>`;
+      if (a.alert === 'Not active') return `<td colspan="${n}" class="soft" style="grid-column:1/-1">${esc(p.status)}. This project is not scored.</td>`;
+      if (full) return R.GROUPS.map(g => { const x = R.group(g.key, a.m, state); return `<td class="c ${lv(x.level)}" data-l="${esc(g.label)}" ${tip(x.lines.length ? x.lines : 'Switched off on the Rules page.')}>${esc(x.text)}</td>`; }).join('');
+      return R.SIGNS.map(s => `<td class="c ${lv(a.levels[s.key])}" data-l="${esc(s.row)}" ${tip([`${s.label}: ${WORD[a.levels[s.key]]}`, R.explain(s.key, a.m, state)])}>${esc(cellText(s.key, a.m))}</td>`).join('');
+    };
+    return `<div class="scroll grid"><table class="board ${shown}"><thead><tr><th rowspan="2" class="num" scope="col">No.</th><th rowspan="2" scope="col">RAG status</th><th rowspan="2" scope="col">Customer and project</th>${full ? `<th rowspan="2" scope="col" ${tip('The status on your normal project board, for example Jira.')}>Project board</th>` : ''}<th colspan="${n}" class="span" scope="colgroup">${title}</th>${full ? '<th rowspan="2" scope="col">What to do next</th><th rowspan="2" scope="col">Owner</th><th rowspan="2" scope="col">Target date</th><th rowspan="2" scope="col">Remarks</th>' : ''}</tr><tr>${mid}</tr></thead><tbody>${rows.map(({ p, a }, i) => {
+      const bump = a.alert === 'Not active' ? '' : R.bumped(a.m), old = p.updated ? R.dayNo(t) - R.dayNo(p.updated) : 0, id = esc(p.id);
+      return `<tr><td class="num">${i + 1}</td><td class="rag ${CLS[a.alert]}" ${tip(reason(a))}>${esc(a.alert)}</td><td class="name"><a href="#p/${id}">${esc(p.account)}</a><small>${esc(p.project)}</small><small class="soft" ${bump && a.m.priority !== 'High' ? tip(`Uses the High priority rules for now, because ${bump}.`) : ''}>${esc(p.priority || 'Normal')} priority${bump && a.m.priority !== 'High' ? ', High rules for now' : ''}</small>${old > 7 ? `<small class="old">Numbers are ${old} days old</small>` : ''}</td>
+        ${full ? `<td data-l="Project board">${esc(p.board || '–')}</td>` : ''}${cells(p, a)}
+        ${full ? `<td class="next" data-l="What to do next">${esc(a.alert === 'Not active' ? '–' : R.ACTIONS[a.next])}</td><td data-l="Owner">${esc(p.pm || '–')}</td><td data-l="Target date"><input type="date" id="due-${id}" data-in="due" data-id="${id}" value="${esc(p.due)}" class="${p.due && p.due < t ? 'late' : ''}" aria-label="Target date for ${esc(p.account)}"></td><td class="rem" data-l="Remarks"><textarea id="rem-${id}" data-in="remark" data-id="${id}" rows="2" placeholder="Add a remark" aria-label="Remarks for ${esc(p.account)}">${esc(p.remark)}</textarea></td>` : ''}</tr>`;
+    }).join('')}</tbody></table></div>`;
   }
 
   /* ---------- pages ---------- */
@@ -52,23 +79,21 @@
     radar() {
       const all = ranked(), n = k => all.filter(x => x.a.alert === k).length, hidden = all.filter(x => x.a.alert === 'Act now' && x.p.board === 'On track').length;
       if (!all.length) return `<h1>No projects yet</h1><p>Add your projects one by one, or load them from a file. You can start in the middle of a project: you only need today's numbers.</p><div class="row"><a class="btn" href="#edit">Add a project</a><a class="btn" href="#data">Load a file</a></div>`;
+      const owners = [...new Set(all.map(x => x.p.pm).filter(Boolean))].sort(); if (who && !owners.includes(who)) who = ''; if (only && !n(only)) only = '';
+      const rows = all.filter(x => (!only || x.a.alert === only) && (!who || x.p.pm === who)), V = [['week', 'This week'], ['signs', 'All 11 signs'], ['trend', 'Week by week']];
       return `<h1>${n('Act now') ? `${plural(n('Act now'), 'project')} need${n('Act now') === 1 ? 's' : ''} action now` : 'Nothing needs action now'}</h1>
-        <p>${plural(n('Caution'), 'more project')} need${n('Caution') === 1 ? 's' : ''} a closer look.${hidden ? ` <strong>${hidden === 1 ? 'One of the urgent ones still says' : hidden + ' of the urgent ones still say'} "On track" on the project board.</strong>` : ''}</p>
-        <div class="row"><button class="main" id="snap">Save this week</button><button id="summary">Copy weekly summary</button><button id="csv">Download as CSV</button></div>${KEYS}
-        <ul class="list">${all.map(({ p, a }) => { const w = why(a); return `<li><div>${badge(a.alert)}</div><div><a href="#p/${esc(p.id)}">${esc(p.account)}</a><p>${esc(p.project)}</p><p class="soft">${[p.board && `Board: ${p.board}`, p.pm].filter(Boolean).map(esc).join(', ')}</p></div>
-          <div>${a.alert === 'Not active' ? `<p class="soft">${esc(p.status)}, so it is not scored.</p>` : `${strip(a)}<p>${w.length ? esc(w.slice(0, 3).join(', ')) + (w.length > 3 ? `, and ${w.length - 3} more` : '') : '<span class="soft">No warning signs</span>'}${a.missing ? ` <span class="soft">(${a.missing} without data)</span>` : ''}</p>`}</div><div><p>${esc(a.alert === 'Not active' ? '' : R.ACTIONS[a.next])}</p></div></li>`; }).join('')}</ul>`;
+        ${hidden ? `<p><strong>${hidden === 1 ? 'One of them still says' : hidden + ' of them still say'} "On track" on the project board.</strong></p>` : ''}
+        <div class="tiles" role="group" aria-label="Show only one status"><button id="f-all" data-only="" aria-pressed="${!only}"><b class="none">${all.length}</b><span>All projects</span></button>${['Act now', 'Caution', 'Watch', 'OK', 'No data', 'Not active'].filter(n).map(k => `<button id="f-${k.replace(' ', '')}" data-only="${k}" aria-pressed="${only === k}"><b class="${CLS[k]}">${n(k)}</b><span>${k}<small>${MEANING[k]}</small></span></button>`).join('')}</div>
+        ${HINT}
+        <div class="bar"><div class="seg" role="group" aria-label="What to show">${V.map(([k, t]) => `<button id="v-${k}" data-view="${k}" aria-pressed="${shown === k}">${t}</button>`).join('')}</div><select id="who" aria-label="Owner"><option value="">All owners</option>${owners.map(o => `<option${o === who ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
+          <div class="push"><button class="main" id="snap" ${tip("Keeps a copy of this week's status, so you can compare it in the Week by week view.")}>Save this week</button><button id="summary">Copy summary</button><button id="csv">Download</button></div></div>
+        ${rows.length ? table(rows) : '<p>No projects match. Choose "All projects" or another owner.</p>'}`;
     },
     example() {
-      const s = Sample.story(today()).map(w => Object.assign(w, { head: 'Wk ' + w.week })), w = s[week - 1], sc = R.score(w.m, state), red = s.findIndex(x => R.score(x.m, state).alert === 'Act now') + 1, late = s.findIndex(x => x.board !== 'On track') + 1;
-      return `<h1>The board says "${esc(w.board)}". What do the other signs say?</h1>
-        <p>A made-up 20-week file migration, followed from week 1 to week 12. Move the slider to see what a project manager would see that week.</p>
-        <label for="wk">Week ${week} of 20</label><input type="range" id="wk" min="1" max="12" value="${week}">
-        <div class="vs"><div>Project board<b>${esc(w.board)}</b></div><div>This radar<b>${sc.alert}</b></div></div>
-        <p><strong>${esc(w.note)}</strong></p><p>What to do: ${esc(R.ACTIONS[sc.next])}.</p>
-        ${heat(s, week - 1)}${KEYS}
-        <h2>What this example shows</h2>
-        <p>${red && red < late ? `Here the radar says "Act now" in week ${red}, and the board changes in week ${late}.` : `With the limits you have set, the radar is not earlier than the board here.`} The early signs were in the support tool, the CRM and email, not on the board.</p>
-        <p><strong>This is not proof.</strong> I wrote this example to show the idea. The real test is to run it on finished projects, and count how many it would have caught and how many false alarms it would have given.</p>`;
+      return `<h1>The board says "On track". What do the other signs say?</h1>
+        <p>A made-up 20-week file migration. This shows the first 12 weeks, so you can see how the signs build up in the middle of a project.</p>
+        <div class="slide"><label for="wk">Drag the yellow circle to go from week 1 to week 12</label><input type="range" id="wk" min="1" max="12" value="${week}"><div class="ticks" aria-label="Choose a week">${Array.from({ length: 12 }, (_, i) => `<button data-wk="${i + 1}" id="wk-${i + 1}" aria-label="Week ${i + 1}">${i + 1}</button>`).join('')}</div><div class="row"><button id="prev">Previous week</button><strong id="wkname" aria-live="polite"></strong><button id="nextw">Next week</button></div></div>
+        <div id="wkout"></div>`;
     },
     data() {
       return `<h1>Add data</h1><p>You can start in the middle of a project. You only need today's numbers, not the full history.</p>
@@ -80,12 +105,21 @@
         <h2>Backup</h2><p>Everything stays in this browser. Nothing is sent anywhere. Download a backup if you want to keep it or move it to another computer.</p>
         <div class="row"><button id="backup">Download backup</button><label class="btn" for="restore" style="position:relative">Restore a backup<input type="file" id="restore" accept=".json" style="position:absolute;inset:0;opacity:0;margin:0"></label><button id="empty">Start empty</button><button id="reset">Bring back the sample projects</button></div>`;
     },
-    limits() {
-      return `<h1>When should it warn you?</h1><p>These limits are my starting guesses, not proven numbers. Change them and the radar updates straight away. Too many warnings, and people stop looking, so it is fine to switch some signs off.</p>
-        <div class="row"><button id="three">Start with three signs</button><button id="allon">Use all signs</button><button id="deflt">Go back to the first limits</button></div>
-        <table class="stack"><thead><tr><th>Use</th><th>Sign</th><th>Amber</th><th>Red</th><th>Where it comes from</th></tr></thead><tbody>${R.SIGNS.map(s => { const l = state.limits[s.key], f = k => l && l[k] != null ? `<input type="number" min="0" step="any" id="${s.key}-${k}" data-lim="${s.key}" data-k="${k}" value="${esc(l[k])}" aria-label="${esc(s.label)}, ${k} limit" style="max-width:110px">` : ''; return `<tr><td><label class="check"><input type="checkbox" id="on-${s.key}" data-on="${s.key}" ${state.off.includes(s.key) ? '' : 'checked'} aria-label="Use ${esc(s.label)}"></label></td><td>${esc(s.label)}${s.unit ? ` <span class="soft">(${s.unit}, ${s.dir === 'low' ? 'or fewer' : 'or more'})</span>` : s.dir === 'high' ? ' <span class="soft">(or more)</span>' : ''}</td>${l ? `<td data-l="Amber">${f('amber')}</td><td data-l="Red">${f('red') || '<span class="soft">Amber only</span>'}</td>` : `<td colspan="2" class="soft">${{ words: 'Yes is red', health: 'Hot is amber, Very hot is red', judge: 'Any yes is amber. The first two questions are red' }[s.key]}</td>`}<td data-l="From">${esc(s.source)}</td></tr>`; }).join('')}</tbody></table><p id="limerr" class="err" role="alert"></p>
-        <h2>How the colour is decided</h2><p>One red sign means Act now. Two or more ambers mean Caution. One amber means Watch. There is no hidden score.</p>
-        <h2>Worrying words to look for in emails</h2><label for="phrases">One on each line<textarea id="phrases" rows="7">${esc(state.phrases.join('\n'))}</textarea></label><div class="row"><button id="savewords">Save words</button></div>`;
+    rules() {
+      const L = state.rules[set], now = ranked(), n = k => now.filter(x => x.a.alert === k).length, mine = state.projects.filter(p => p.status === 'Active' && R.rulesFor(R.measure(p, today())) === set);
+      return `<h1>Make the rules stricter or softer</h1><p>You can change every number here, and the radar updates straight away. The numbers are starting guesses. They have not been tested on real projects.</p>
+        <div class="zone"><h3>With these rules, today: ${n('Act now')} Act now, ${n('Caution')} Caution, ${n('Watch')} Watch, ${n('OK')} OK</h3><p>If too many projects are red, people stop looking. If nothing is ever red, the rules are too soft.</p></div>
+        <h2>1. Which projects?</h2><p>An important project should get a warning earlier. Each project has a priority, and each priority has its own rules.</p>
+        <div class="seg" role="group" aria-label="Priority">${R.PRIORITIES.map(p => `<button id="set-${p}" data-set="${p}" aria-pressed="${set === p}">${p} priority</button>`).join('')}</div>
+        <p style="margin-top:10px">${mine.length ? `Used now by: ${esc(mine.map(p => p.account).join(', '))}.` : 'No project uses these rules now.'} A project in trouble uses the High priority rules by itself. That means the customer is questioning it, customer success rates it Hot, or a support case is escalated.</p>
+        <h2>2. When should a ${set.toLowerCase()} priority project warn you?</h2>
+        <div class="row"><button id="strict">Stricter: warn me earlier</button><button id="soft">Softer: warn me later</button><button id="deflt">Go back to the starting numbers</button></div>
+        <table class="stack"><thead><tr><th>Use</th><th>Sign</th><th>Amber</th><th>Red</th><th>Where it comes from</th></tr></thead><tbody>${R.SIGNS.map(s => { const l = L[s.key], f = k => l && l[k] != null ? `<input type="number" min="0" step="any" id="${s.key}-${k}" data-lim="${s.key}" data-k="${k}" value="${esc(l[k])}" aria-label="${esc(s.label)}, ${k} limit" style="max-width:110px">` : ''; return `<tr><td><label class="check"><input type="checkbox" id="on-${s.key}" data-on="${s.key}" ${state.off.includes(s.key) ? '' : 'checked'} aria-label="Use ${esc(s.label)}"></label></td><td><strong>${esc(s.label)}</strong>${s.unit ? ` <span class="soft">(${s.unit}, ${s.dir === 'low' ? 'or fewer' : 'or more'})</span>` : s.dir === 'high' ? ' <span class="soft">(or more)</span>' : ''}<br><span class="why">${esc(s.help)}</span></td>${l ? `<td data-l="Amber">${f('amber')}</td><td data-l="Red">${f('red') || '<span class="soft">Amber only</span>'}</td>` : `<td colspan="2" class="soft">${esc(R.ruleText(s.key, L))}</td>`}<td data-l="From">${esc(s.source)}</td></tr>`; }).join('')}</tbody></table><p id="limerr" class="err" role="alert"></p>
+        <p><small>Working days are Monday to Friday. Public holidays are not taken out. Switching a sign off applies to all priorities.</small></p>
+        <div class="row"><button id="three">Start with three signs only</button><button id="allon">Use all signs</button></div>
+        <h2>3. How many signs turn a project red?</h2><div class="fields"><label for="reds">Red signs needed for Act now<input type="number" id="reds" data-count="reds" min="1" max="11" step="1" value="${state.counts.reds}"></label><label for="ambers">Amber signs needed for Caution<input type="number" id="ambers" data-count="ambers" min="1" max="11" step="1" value="${state.counts.ambers}"></label></div>
+        <p>Fewer ambers than that means Watch. There is no hidden score.</p>
+        <h2>4. Worrying words to look for in emails</h2><label for="phrases">One on each line<textarea id="phrases" rows="7">${esc(state.phrases.join('\n'))}</textarea></label><div class="row"><button id="savewords">Save words</button></div>`;
     },
     log() {
       const L = state.log.slice().sort((a, b) => b.date.localeCompare(a.date)), act = L.filter(x => x.alert === 'Act now' && x.outcome !== 'Still open'), fa = act.filter(x => x.outcome === 'False alarm').length, t = L.filter(x => x.closed).map(x => R.dayNo(x.closed) - R.dayNo(x.date)).sort((a, b) => a - b), mid = t.length ? (t[(t.length - 1) >> 1] + t[t.length >> 1]) / 2 : null;
@@ -94,21 +128,41 @@
         ${L.length ? `<table class="stack"><thead><tr><th>Date</th><th>Account</th><th>Action</th><th>Owner</th><th>Due</th><th>How it ended</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td data-l="Date">${nice(x.date)}</td><td>${esc(x.account)}</td><td>${esc(x.action)}</td><td data-l="Owner">${esc(x.owner)}</td><td data-l="Due">${nice(x.due)}</td><td><select id="out-${esc(x.id)}" data-out="${esc(x.id)}" aria-label="How it ended">${['Still open', 'Fixed', 'False alarm', 'Went wrong anyway'].map(o => `<option${o === x.outcome ? ' selected' : ''}>${o}</option>`).join('')}</select></td><td><button class="plain" data-dellog="${esc(x.id)}">Remove</button></td></tr>`).join('')}</tbody></table>` : '<p>Nothing here yet. Open a project and choose "Add to the action log".</p>'}`;
     },
     about() {
+      const Q = [
+        ['Can I change the rules?', 'Yes. The Rules page has buttons for stricter and softer, and you can edit every number. You can also switch signs off.'],
+        ['Is the same rule right for every project?', 'No. High priority projects warn earlier, and low priority ones later. If a project gets into trouble, it moves to the High rules by itself.'],
+        ['Is it OK if nobody has spoken for a few days?', 'It depends on the project. On a quiet, low priority one, yes, until the next planned call. On a hot one, two working days is already amber.'],
+        ['What if there is a good reason for a red?', 'Open the project and write the reason next to the sign. It stops counting for two weeks, and then it comes back, so nobody forgets it.'],
+        ['90% of the hours are used, but we are nearly done. Is that red?', 'No. If the work is at least as far along as the hours, it stays OK.'],
+        ['Could we build this in Jira or Power BI?', 'Probably, yes. This is a quick way to find out which signs really help, before anyone spends time on that.'],
+        ['Does it use AI?', 'Not to decide anything. The rules are fixed, so you can always see why a project is red. I built the tool with the help of Claude, an AI tool.'],
+        ['Who is it for?', 'Project managers and their delivery lead. It is for internal use, not for customers.'],
+        ['What if the numbers are old?', 'If a project has not been updated for more than 7 days, the radar says so next to its name.'],
+        ['How much time does it take?', 'My aim is about 15 minutes a week. I have not measured it yet.'],
+        ['Is the data safe?', 'It stays in your own browser. There is no server and no login. Please do not load real customer data unless your company allows it.'],
+        ['Does it work? Is there proof?', 'Not yet. It has only made-up data. The next step is to run it on finished projects, and count what it would have caught and how many false alarms it would have given.']
+      ];
       return `<h1>It doesn't replace Jira. It adds the signs from outside it.</h1><p>Jira is good for tasks, sprints and capacity. But many projects look green on the board for too long, because the early signs are in other places.</p>
         <div class="vs"><div><h3>On the board</h3>Tasks and progress<br>Sprints and capacity<br>Dates that have already moved</div><div><h3>Often outside it</h3>A customer who stopped replying<br>Hours going faster than the work<br>A support case getting old<br>Free extensions adding up<br>Worrying words in an email</div></div>
-        <h2>How I would use it in the middle of a project</h2><ol class="steps"><li>Add the project with today's numbers. It doesn't need to be there from the start.</li><li>Once a week, load the latest reports. They overwrite the old ones.</li><li>Look at the red ones first. Check each sign is real.</li><li>Use the draft message, change it, and send it yourself.</li><li>Write down the result, and change the limits if there are too many false alarms.</li></ol>
-        <h2>What it is today</h2><p>A working prototype with made-up data. I designed the signs, limits and rules as a spreadsheet first. Then I built this version with the help of Claude, an AI tool. It has not been used on live projects.</p><p>It doesn't connect to Jira, a CRM or email yet. You load files. It uses fixed rules, not AI, so you can always see why a project is red.</p>
+        <h2>How to read the radar</h2>${HINT}
+        <table class="stack"><tbody>${[['Act now', 'At least one sign is past its red limit.'], ['Caution', 'Two or more signs are amber.'], ['Watch', 'One sign is amber.'], ['OK', 'No sign is past its limit.'], ['No data', 'Nothing has been loaded yet. It is never shown as OK.']].map(([k, t]) => `<tr><td style="width:130px">${badge(k)}</td><td>${t}</td></tr>`).join('')}</tbody></table>
+        <h2>How I would use it in the middle of a project</h2><ol class="steps"><li>Add the project with today's numbers, and choose its priority. It doesn't need to be there from the start.</li><li>Once a week, load the latest reports. They overwrite the old ones.</li><li>Look at the red ones first. Check each sign is real.</li><li>Use the draft message, change it, and send it yourself.</li><li>Write down the result, and change the rules if there are too many false alarms.</li></ol>
+        <h2>The 11 signs</h2><table class="stack"><thead><tr><th>Sign</th><th>What it means</th><th>Where it comes from</th><th>Normal priority rule</th></tr></thead><tbody>${R.SIGNS.map(s => `<tr><td><strong>${esc(s.label)}</strong></td><td>${esc(s.help)}</td><td data-l="From">${esc(s.source)}</td><td data-l="Rule">${esc(R.ruleText(s.key, state.rules.Normal))}</td></tr>`).join('')}</tbody></table>
+        <h2>Questions people may ask</h2><div class="faq">${Q.map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join('')}</div>
+        <h2>What it is today</h2><p>A working prototype with made-up data. I designed the signs and rules as a spreadsheet first. Then I built this version with the help of Claude. It has not been used on live projects, and it doesn't connect to Jira, a CRM or email yet. You load files.</p>
         <h2>What I would do next</h2><ol class="steps"><li>Run it on finished projects. Would it have caught the ones that went wrong, and how many false alarms?</li><li>Start with three signs, next to the normal weekly review, for a month.</li><li>If it helps, connect one tool at a time, starting with read-only access.</li></ol>`;
     },
     p(id) {
       const p = state.projects.find(x => x.id === id); if (!p) return '<h1>This project is not here any more</h1><p><a href="#radar">Back to the radar</a></p>';
-      const a = assess(p), on = p.status === 'Active', msg = R.draft(p, a.m, a.next), H = state.history.filter(h => h.pid === id).sort((x, y) => x.date.localeCompare(y.date)).slice(-12), ans = p.answers || {};
-      return `<p><a href="#radar">Back to the radar</a></p><h1>${esc(p.account)}</h1><p>${esc(p.project)}${p.pm ? `, run by ${esc(p.pm)}` : ''}</p><div class="row">${badge(a.alert)}<span>Project board: <strong>${esc(p.board || 'no status')}</strong>${p.boardDone != null ? `, ${esc(p.boardDone)}% done` : ''}</span></div>
-        ${on ? `<div class="two"><section><h2 style="margin-top:8px">The signs</h2><table><thead><tr><th>Sign</th><th>Now</th><th>Level</th></tr></thead><tbody>${R.SIGNS.map(s => `<tr><td>${esc(s.label)}<br><small>${esc(s.source)}</small></td><td>${esc(R.show(s.key, a.m))}</td><td><span class="badge ${{ red: 'red', amber: 'amber', ok: 'ok' }[a.levels[s.key]] || 'none'}">${WORD[a.levels[s.key]]}</span></td></tr>`).join('')}</tbody></table>${p.mail && p.mail.note ? `<p><small>Email note: ${esc(p.mail.note)}</small></p>` : ''}</section>
+      const a = assess(p), on = p.status === 'Active', msg = R.draft(p, a.m, a.next), H = state.history.filter(h => h.pid === id).sort((x, y) => x.date.localeCompare(y.date)).slice(-12), ans = p.answers || {}, bump = R.bumped(a.m), fine = p.fine || {};
+      const row = s => { const l = a.levels[s.key]; return `<tr><td><strong>${esc(s.label)}</strong><br><small>From: ${esc(s.source)}</small></td><td><span class="badge ${lv(l)}">${WORD[l]}</span></td><td>${esc(R.explain(s.key, a.m, state))}${l === 'red' || l === 'amber' ? `<details class="ex"><summary>There is a good reason for this</summary><label for="ex-${s.key}">What is the reason?<input id="ex-${s.key}"></label><button data-fine="${s.key}">Don't count it for ${R.FINE_DAYS} days</button></details>` : l === 'fine' ? `<br><small>Reason: ${esc(fine[s.key].note)} (${nice(fine[s.key].date)})</small> <button class="plain" data-unfine="${s.key}">Count it again</button>` : ''}</td></tr>`; };
+      return `<p><a href="#radar">Back to the radar</a></p><h1>${esc(p.account)}</h1><p>${esc(p.project)}${p.pm ? `, run by ${esc(p.pm)}` : ''}</p><div class="row">${badge(a.alert)}<span>Project board: <strong>${esc(p.board || 'no status')}</strong>${p.boardDone != null ? `, ${esc(p.boardDone)}% done` : ''}</span><label for="prio" style="display:flex;gap:8px;align-items:center">Priority <select id="prio" style="width:auto;margin:0">${R.PRIORITIES.map(x => `<option${x === (p.priority || 'Normal') ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
+        ${on && bump && a.m.priority !== 'High' ? `<p class="hint"><span><strong>The High priority rules are used for now,</strong> because ${esc(bump)}.</span></p>` : ''}
+        ${on ? `<div class="two"><section><h2 style="margin-top:8px">The signs, and why</h2><table class="stack"><thead><tr><th>Sign</th><th>Level</th><th>Why</th></tr></thead><tbody>${R.SIGNS.map(row).join('')}</tbody></table>${p.mail && p.mail.note ? `<p><small>Email note: ${esc(p.mail.note)}</small></p>` : ''}</section>
         <section class="zone"><h2 style="margin-top:0">Do this next</h2><p><strong>${esc(R.ACTIONS[a.next])}</strong></p>${msg ? `<label for="msg">Draft message. Fill in the [brackets] before you send it.<textarea id="msg" rows="11">${esc(msg)}</textarea></label><div class="row"><button class="main" id="copymsg">Copy message</button></div>` : ''}
-          <div class="fields"><label for="owner">Owner<input id="owner" value="${esc(p.pm)}"></label><label for="due">Due<input type="date" id="due" value="${R.addDays(today(), 3)}"></label></div><div class="row"><button id="addlog">Add to the action log</button></div></section></div>
+          <div class="fields"><label for="owner">Owner<input id="owner" value="${esc(p.pm)}"></label><label for="due">Target date<input type="date" id="due" value="${esc(p.due || R.addDays(today(), 3))}"></label></div><div class="row"><button id="addlog">Add to the action log</button></div></section></div>
         <h2>The 10 questions</h2><p>Some risks are only in the project manager's head. Tick what is true today. Answers count for ${R.ANSWER_DAYS} days. The first two turn the project red.</p><div>${R.QUESTIONS.map(q => `<label class="check"><input type="checkbox" id="q-${q.id}" data-q="${q.id}" ${ans[q.id] && ans[q.id].yes ? 'checked' : ''}><span>${esc(q.text)}</span></label>`).join('')}</div><div class="row"><button id="saveq">Save answers</button></div>` : `<p>This project is ${esc(p.status.toLowerCase())}, so it is not scored.</p>`}
-        ${H.length > 1 ? `<h2>Week by week</h2>${heat(H.map(h => Object.assign({ head: nice(h.date).replace(/ \d{4}$/, '') }, h)), H.length - 1)}` : '<p><small>To see changes over time, choose "Save this week" on the radar each week.</small></p>'}
+        ${H.length > 1 ? `<h2>Week by week</h2>${HINT}${heat(H.map(h => Object.assign({ head: nice(h.date).replace(/ \d{4}$/, '') }, h)), H.length - 1)}` : '<p><small>To see changes over time, choose "Save this week" on the radar each week.</small></p>'}
         <div class="row"><a class="btn" href="#edit/${esc(id)}">Change the numbers</a><button id="del">Delete project</button></div>`;
     },
     edit(id) {
@@ -116,8 +170,8 @@
       const e = p.mail || {}, f = (n, label, v, type) => `<label for="${n}">${label}<input id="${n}" name="${n}" type="${type || 'text'}" ${type === 'number' ? 'min="0" step="any"' : ''} value="${esc(v)}"></label>`;
       const s = (n, label, v, list) => `<label for="${n}">${label}<select id="${n}" name="${n}">${list.map(([x, t]) => `<option value="${esc(x)}"${x === (v || '') ? ' selected' : ''}>${esc(t || x)}</option>`).join('')}</select></label>`;
       return `<h1>${id ? `Change ${esc(p.account)}` : 'Add a project'}</h1><p>Only the first two boxes are needed. Leave the rest empty if you don't know. Empty ones show as "No data", not as OK.</p><form id="form" novalidate>
-        <fieldset><legend>Project</legend><div class="fields">${f('account', 'Customer', p.account)}${f('project', 'Project name', p.project)}${s('status', 'Status', p.status, [['Active'], ['On hold'], ['Closed']])}${f('pm', 'Project manager', p.pm)}${f('end', 'Contract end date', p.end, 'date')}${f('budget', 'Hours budget', p.budget, 'number')}${f('used', 'Hours used', p.used, 'number')}${s('board', 'Project board status', p.board, [['', 'Not known'], ['On track'], ['At risk'], ['Late']])}${f('boardDone', 'Board % done', p.boardDone, 'number')}${s('health', 'Customer success rating', p.health, [['', 'Not known'], ['Good'], ['Hot'], ['Very hot']])}</div></fieldset>
-        <fieldset><legend>Email</legend><div class="fields">${f('lastIn', 'Last email from customer', e.lastIn, 'date')}${f('lastOut', 'Last email from us', e.lastOut, 'date')}${f('waiting', 'Their oldest question still waiting', e.waiting, 'date')}${f('chases', 'Times we chased, last 14 days', e.chases, 'number')}${s('words', 'Are they questioning the project?', e.words == null ? '' : e.words ? 'Y' : 'N', [['', 'Not known'], ['N', 'No'], ['Y', 'Yes']])}${f('note', 'Short note', e.note)}</div>
+        <fieldset><legend>Project</legend><div class="fields">${f('account', 'Customer', p.account)}${f('project', 'Project name', p.project)}${s('status', 'Status', p.status, [['Active'], ['On hold'], ['Closed']])}${s('priority', 'Priority', p.priority || 'Normal', [['High'], ['Normal'], ['Low']])}${f('pm', 'Owner (project manager)', p.pm)}${f('nextCall', 'Next planned call with the customer', p.nextCall, 'date')}${f('end', 'Contract end date', p.end, 'date')}${f('budget', 'Hours budget', p.budget, 'number')}${f('used', 'Hours used', p.used, 'number')}${s('board', 'Project board status', p.board, [['', 'Not known'], ['On track'], ['At risk'], ['Late']])}${f('boardDone', 'Board % done', p.boardDone, 'number')}${s('health', 'Customer success rating', p.health, [['', 'Not known'], ['Good'], ['Hot'], ['Very hot']])}</div></fieldset>
+        <fieldset><legend>Email</legend><div class="fields">${f('lastIn', 'Last email from customer', e.lastIn, 'date')}${f('lastOut', 'Last email from us', e.lastOut, 'date')}${f('waiting', 'Their oldest question still waiting', e.waiting, 'date')}${f('chases', 'Follow-ups we sent, last 14 days', e.chases, 'number')}${s('words', 'Are they questioning the project?', e.words == null ? '' : e.words ? 'Y' : 'N', [['', 'Not known'], ['N', 'No'], ['Y', 'Yes']])}${f('note', 'Short note', e.note)}</div>
           <details><summary>Check an email for worrying words</summary><label for="mailtext" style="margin-top:10px">Paste the email. It is only checked here, and not saved.<textarea id="mailtext" rows="4"></textarea></label><p id="found" aria-live="polite"></p></details></fieldset>
         <fieldset><legend>Support cases</legend><div id="cases"></div><div class="row"><button type="button" data-add="cases">Add a case</button><label class="check"><input type="checkbox" id="nocases" ${p.cases && !p.cases.length ? 'checked' : ''}>I checked, and there are none</label></div></fieldset>
         <fieldset><legend>Change orders and free work</legend><div id="changes"></div><div class="row"><button type="button" data-add="changes">Add one</button><label class="check"><input type="checkbox" id="nochanges" ${p.changes && !p.changes.length ? 'checked' : ''}>I checked, and there are none</label></div></fieldset>
@@ -140,11 +194,31 @@
 
   const WIRE = {
     radar() {
+      view.querySelectorAll('[data-only]').forEach(b => { b.onclick = () => { only = b.dataset.only; draw(); $('#' + b.id) && $('#' + b.id).focus(); }; });
+      view.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { shown = b.dataset.view; draw(); $('#' + b.id).focus(); }; });
+      on('#who', e => { who = e.target.value; draw(); $('#who').focus(); }, 'onchange');
+      view.querySelectorAll('[data-in]').forEach(i => { i.onchange = () => { quiet(s => { s.projects.find(p => p.id === i.dataset.id)[i.dataset.in] = i.value.trim(); }); if (i.type === 'date') i.className = i.value && i.value < today() ? 'late' : ''; toast('Saved.'); }; });
       on('#snap', () => change('Saved this week for every active project.', s => { const t = today(); s.history = s.history.filter(h => h.date !== t); s.projects.filter(p => p.status === 'Active').forEach(p => s.history.push({ pid: p.id, date: t, m: R.measure(p, t), board: p.board })); }));
-      on('#summary', () => { const all = ranked().filter(x => ['Act now', 'Caution'].includes(x.a.alert)); clip(`Project warnings, ${nice(today())}\n\n` + (all.length ? all.map(({ p, a }) => `${a.alert}: ${p.account}, ${p.project}\nWhy: ${why(a).join(', ')}\nNext: ${R.ACTIONS[a.next]}${p.pm ? ` (${p.pm})` : ''}`).join('\n\n') : 'No project needs action this week.')); });
-      on('#csv', () => save(`radar-${today()}.csv`, '﻿' + R.toCSV([['Account', 'Project', 'PM', 'Alert', 'Board status', ...R.SIGNS.map(s => s.label), 'Next action'], ...ranked().map(({ p, a }) => [p.account, p.project, p.pm, a.alert, p.board, ...R.SIGNS.map(s => R.show(s.key, a.m)), a.alert === 'Not active' ? '' : R.ACTIONS[a.next]])]), 'text/csv'));
+      on('#summary', () => { const all = ranked().filter(x => ['Act now', 'Caution'].includes(x.a.alert)); clip(`Project warnings, ${nice(today())}\n\n` + (all.length ? all.map(({ p, a }) => `${a.alert}: ${p.account}, ${p.project}\nWhy: ${why(a).join(', ')}\nNext: ${R.ACTIONS[a.next]}${p.pm ? ` (${p.pm}${p.due ? `, by ${nice(p.due)}` : ''})` : ''}${p.remark ? `\nRemarks: ${p.remark}` : ''}`).join('\n\n') : 'No project needs action this week.')); });
+      on('#csv', () => save(`radar-${today()}.csv`, '﻿' + R.toCSV([['Account', 'Project', 'Owner', 'Priority', 'RAG status', 'Project board', ...R.SIGNS.map(s => s.label), 'What to do next', 'Target date', 'Remarks'], ...ranked().map(({ p, a }) => [p.account, p.project, p.pm, p.priority, a.alert, p.board, ...R.SIGNS.map(s => R.show(s.key, a.m)), a.alert === 'Not active' ? '' : R.ACTIONS[a.next], p.due, p.remark])]), 'text/csv'));
     },
-    example() { on('#wk', e => { week = +e.target.value; draw(true); $('#wk').focus(); }, 'oninput'); },
+    example() {
+      const S = Sample.story(today()).map(w => Object.assign(w, { head: 'Week ' + w.week })), B = { 'On track': 'good', 'At risk': 'amber', Late: 'red' };
+      // Only the result is drawn again. The slider itself stays, so you can keep dragging it.
+      const go = n => {
+        week = Math.min(12, Math.max(1, n)); const w = S[week - 1], sc = R.score(w.m, state), red = S.findIndex(x => R.score(x.m, state).alert === 'Act now') + 1, late = S.findIndex(x => x.board !== 'On track') + 1, sb = view.querySelector('#wkout .scroll'), x = sb ? sb.scrollLeft : 0;
+        $('#wk').value = week; $('#wk').style.setProperty('--at', (week - 1) / 11 * 100 + '%'); $('#wkname').textContent = 'Week ' + week; $('#prev').disabled = week === 1; $('#nextw').disabled = week === 12;
+        view.querySelectorAll('[data-wk]').forEach(b => +b.dataset.wk === week ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+        $('#wkout').innerHTML = `<div class="vs"><div>The project board says<br><span class="big ${B[w.board]}">${esc(w.board)}</span></div><div>This radar says<br><span class="big ${CLS[sc.alert]}">${sc.alert}</span></div></div>
+          <p><strong>What happened this week:</strong> ${esc(w.note)}</p><p><strong>What to do:</strong> ${esc(R.ACTIONS[sc.next])}.</p>
+          <h2>All 12 weeks</h2>${HINT}${heat(S, week - 1)}
+          <h2>What this example shows</h2><p>${red && red < late ? `Here the radar says "Act now" in week ${red}, and the board changes in week ${late}.` : `With the rules you have set, the radar is not earlier than the board here.`} The early signs were in the support tool, the CRM and email, not on the board.</p>
+          <p><strong>This is not proof.</strong> I wrote this example to show the idea. The real test is to run it on finished projects, and count how many it would have caught and how many false alarms it would have given.</p>`;
+        if (x) view.querySelector('#wkout .scroll').scrollLeft = x;
+      };
+      on('#wk', e => go(+e.target.value), 'oninput'); on('#prev', () => go(week - 1)); on('#nextw', () => go(week + 1));
+      view.querySelectorAll('[data-wk]').forEach(b => { b.onclick = () => go(+b.dataset.wk); }); go(week);
+    },
     data() {
       const info = () => { const f = R.FEEDS[$('#feed').value]; $('#feedinfo').innerHTML = `<strong>Comes from:</strong> ${esc(f.from)}.<br><strong>Columns:</strong> ${esc(f.cols.join(', '))}.${$('#feed').value === 'projects' ? ' Existing projects are updated, and new ones are added.' : ' This replaces the earlier data of this kind for all projects.'}`; }; info(); on('#feed', info, 'onchange');
       on('#tpl', () => { const k = $('#feed').value, f = R.FEEDS[k]; save(`template-${k}.csv`, '﻿' + R.toCSV([f.cols, f.eg]), 'text/csv'); });
@@ -155,24 +229,30 @@
         if (k !== 'projects' && state.sample) return show('<p class="err">Load your project list first. These are still the sample projects.</p>');
         const r = R.importFeed(state.sample ? [] : state.projects, k, text, uid), sk = r.skipped && r.skipped.length ? `<p>These rows were left out:</p><ul>${r.skipped.slice(0, 20).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r.skipped.length > 20 ? `<p>And ${r.skipped.length - 20} more.</p>` : ''}` : '';
         if (r.error) return show(`<p class="err">${esc(r.error)}</p>${sk}`);
-        change(`${plural(r.used, 'row')} loaded.`, s => { if (s.sample) { s.sample = false; s.log = []; s.history = []; } s.projects = r.projects; });
+        change(`${plural(r.used, 'row')} loaded.`, s => { if (s.sample) { s.sample = false; s.log = []; s.history = []; } s.projects = r.projects; s.projects.forEach(p => { if (r.touched.includes(p.id)) p.updated = today(); }); });
         $('#feed').value = k; $('#feed').onchange(); $('#report').innerHTML = `<p><strong>${plural(r.used, 'row')} loaded.</strong> <a href="#radar">See the radar</a></p>${sk}`;
       });
       on('#backup', () => save(`radar-backup-${today()}.json`, JSON.stringify(state), 'application/json'));
-      on('#restore', async e => { try { const s = JSON.parse(await e.target.files[0].text()); if (!valid(s)) throw 0; change('Backup restored.', () => { state = s; }); } catch (x) { toast('That file is not a backup from this tool.'); } }, 'onchange');
+      on('#restore', async e => { try { const s = upgrade(JSON.parse(await e.target.files[0].text())); if (!valid(s)) throw 0; change('Backup restored.', () => { state = s; }); } catch (x) { toast('That file is not a backup from this tool.'); } }, 'onchange');
       on('#empty', () => change('All projects removed.', s => { s.sample = false; s.projects = []; s.log = []; s.history = []; }));
       on('#reset', () => change('The sample projects are back. Your own data was replaced.', () => { state = fresh(); }));
     },
-    limits() {
+    rules() {
+      const bad = (i, v, t) => { $('#limerr').textContent = t; i.value = v; };
+      view.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => { set = b.dataset.set; draw(); $('#' + b.id).focus(); }; });
       view.querySelectorAll('[data-on]').forEach(i => { i.onchange = () => change('Updated.', s => { s.off = s.off.filter(k => k !== i.dataset.on); if (!i.checked) s.off.push(i.dataset.on); }); });
       view.querySelectorAll('[data-lim]').forEach(i => { i.onchange = () => {
-        const { lim, k } = i.dataset, v = parseFloat(i.value), l = Object.assign({}, state.limits[lim], { [k]: v }), low = lim === 'term';
-        if (!(v >= 0)) { $('#limerr').textContent = 'Please type a number.'; i.value = state.limits[lim][k]; return; }
-        if (l.red != null && (low ? l.red > l.amber : l.red < l.amber)) { $('#limerr').textContent = 'Amber should come before red. Nothing was changed.'; i.value = state.limits[lim][k]; return; }
-        change('Limit updated.', s => { s.limits[lim][k] = v; }); }; });
-      on('#three', () => change('Now using hours, support cases and chases only.', s => { s.off = R.SIGNS.map(x => x.key).filter(k => !R.FIRST_THREE.includes(k)); }));
+        const { lim, k } = i.dataset, v = parseFloat(i.value), was = state.rules[set][lim], l = Object.assign({}, was, { [k]: v }), low = lim === 'term';
+        if (!(v >= 0)) return bad(i, was[k], 'Please type a number. Nothing was changed.');
+        if (!low && v === 0) return bad(i, was[k], 'Please use 1 or more. With 0, every project would be red or amber.');
+        if (l.red != null && (low ? l.red > l.amber : l.red < l.amber)) return bad(i, was[k], 'Amber should come before red. Nothing was changed.');
+        change('Rule updated.', s => { s.rules[set][lim][k] = v; }); }; });
+      view.querySelectorAll('[data-count]').forEach(i => { i.onchange = () => { const v = +i.value, k = i.dataset.count; if (!(Number.isInteger(v) && v >= 1 && v <= 11)) return bad(i, state.counts[k], 'Please use a number from 1 to 11. Nothing was changed.'); change('Updated.', s => { s.counts[k] = v; }); }; });
+      on('#strict', () => change(`${set} priority projects now warn you earlier.`, s => { s.rules[set] = R.shift(s.rules[set], -1); }));
+      on('#soft', () => change(`${set} priority projects now warn you later.`, s => { s.rules[set] = R.shift(s.rules[set], 1); }));
+      on('#deflt', () => change('All rules are back to the starting numbers.', s => { s.rules = copy(R.RULES); s.counts = copy(R.COUNTS); }));
+      on('#three', () => change('Now using hours, support cases and follow-ups only.', s => { s.off = R.SIGNS.map(x => x.key).filter(k => !R.FIRST_THREE.includes(k)); }));
       on('#allon', () => change('All signs are on.', s => { s.off = []; }));
-      on('#deflt', () => change('Limits are back to the first ones.', s => { s.limits = copy(R.LIMITS); }));
       on('#savewords', () => change('Words saved.', s => { s.phrases = $('#phrases').value.split('\n').map(x => x.trim()).filter(Boolean); }));
     },
     log() {
@@ -183,7 +263,10 @@
     p(id) {
       const p = state.projects.find(x => x.id === id); if (!p) return; const a = assess(p);
       on('#copymsg', () => clip($('#msg').value));
-      on('#addlog', () => change('Added to the action log.', s => s.log.push({ id: uid(), date: today(), account: p.account, alert: a.alert, action: R.ACTIONS[a.next], owner: $('#owner').value.trim(), due: $('#due').value, outcome: 'Still open', closed: '' })));
+      on('#prio', e => change('Priority changed.', s => { s.projects.find(x => x.id === id).priority = e.target.value; }), 'onchange');
+      view.querySelectorAll('[data-fine]').forEach(b => { b.onclick = () => { const i = $('#ex-' + b.dataset.fine), note = i.value.trim(); if (!note) { toast('Please write the reason first.'); return i.focus(); } change('Saved. This sign will not count for two weeks.', s => { const x = s.projects.find(y => y.id === id); x.fine = Object.assign({}, x.fine, { [b.dataset.fine]: { note, date: today() } }); }); }; });
+      view.querySelectorAll('[data-unfine]').forEach(b => { b.onclick = () => change('It counts again.', s => { delete s.projects.find(y => y.id === id).fine[b.dataset.unfine]; }); });
+      on('#addlog', () => change('Added to the action log.', s => { s.projects.find(x => x.id === id).due = $('#due').value; s.log.push({ id: uid(), date: today(), account: p.account, alert: a.alert, action: R.ACTIONS[a.next], owner: $('#owner').value.trim(), due: $('#due').value, outcome: 'Still open', closed: '' }); }));
       on('#saveq', () => { const v = R.QUESTIONS.map(q => [q.id, { yes: $('#q-' + q.id).checked, date: today() }]); change('Answers saved.', s => { s.projects.find(x => x.id === id).answers = Object.fromEntries(v); }); });
       on('#del', () => { location.hash = '#radar'; change(`${p.account} deleted.`, s => { s.projects = s.projects.filter(x => x.id !== id); s.history = s.history.filter(h => h.pid !== id); }); });
     },
@@ -200,7 +283,7 @@
         if (cases.some(c => !c.opened)) return err('Each support case needs the date it was opened.');
         if (changes.some(c => !c.date)) return err('Each change order or free item needs a date.');
         const anyMail = ['lastIn', 'lastOut', 'waiting', 'chases', 'words', 'note'].some(v);
-        const np = Object.assign({}, p, { account: v('account'), project: v('project'), status: v('status'), pm: v('pm'), end: v('end'), budget: num('budget'), used: num('used'), board: v('board'), boardDone: num('boardDone'), health: v('health'),
+        const np = Object.assign({}, p, { account: v('account'), project: v('project'), status: v('status'), priority: v('priority'), nextCall: v('nextCall'), updated: today(), pm: v('pm'), end: v('end'), budget: num('budget'), used: num('used'), board: v('board'), boardDone: num('boardDone'), health: v('health'),
           mail: anyMail ? { lastIn: v('lastIn'), lastOut: v('lastOut'), waiting: v('waiting'), chases: num('chases'), words: v('words') ? v('words') === 'Y' : null, note: v('note') } : null,
           cases: cases.length || $('#nocases').checked ? cases : null, changes: changes.length || $('#nochanges').checked ? changes : null, handover: R.HANDOVER.map((_, i) => v('h' + i)) });
         history.replaceState(null, '', '#p/' + np.id);
@@ -211,14 +294,27 @@
   };
 
   let lastPage = '';
-  function draw(keep) {
-    let [page, id] = location.hash.slice(1).split('/'); if (!Object.hasOwn(PAGES, page)) page = 'radar';
-    const bar = view.querySelector('.scroll'), x = keep && bar ? bar.scrollLeft : 0;
+  function draw() {
+    let [page, id] = location.hash.slice(1).split('/'); if (page === 'limits') page = 'rules'; if (!Object.hasOwn(PAGES, page)) page = 'radar';
+    const bar = view.querySelector('.scroll'), x = bar && location.hash === lastPage ? bar.scrollLeft : 0; hide();
     view.innerHTML = PAGES[page](id); WIRE[page](id);
-    if (x) view.querySelector('.scroll').scrollLeft = x;
+    if (x && view.querySelector('.scroll')) view.querySelector('.scroll').scrollLeft = x;
     document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     $('#notice').textContent = state.sample ? 'This is a demo. Every customer, person and number here is made up.' : 'Your data stays in this browser. Nothing is sent anywhere.';
-    const now = location.hash; if (now !== lastPage && lastPage !== '') { scrollTo(0, 0); view.focus({ preventScroll: true }); } lastPage = now || '#radar';
+    const now = location.hash || '#radar'; if (now !== lastPage && lastPage !== '') { scrollTo(0, 0); view.focus({ preventScroll: true }); } lastPage = now;
   }
+
+  /* ---------- the note that shows over a coloured box: mouse, keyboard or tap ---------- */
+  const box = $('#tip');
+  function hide() { box.classList.remove('on'); }
+  function note(el) {
+    box.replaceChildren(...el.dataset.tip.split('\n').map(t => { const d = document.createElement('div'); d.textContent = t; return d; })); box.classList.add('on');
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), up = r.bottom + b.height + 12 > innerHeight && r.top > b.height + 12;
+    box.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, r.left + r.width / 2 - b.width / 2)) + 'px'; box.style.top = (up ? r.top - b.height - 8 : r.bottom + 8) + 'px';
+  }
+  const over = e => { const el = e.target.closest && e.target.closest('[data-tip]'); el ? note(el) : hide(); };
+  document.addEventListener('mouseover', over); document.addEventListener('click', over); document.addEventListener('focusin', over);
+  addEventListener('scroll', hide, true); addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+
   addEventListener('hashchange', () => draw()); draw();
 })();

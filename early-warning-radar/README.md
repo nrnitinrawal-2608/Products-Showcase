@@ -20,15 +20,17 @@ I wrote that example to show the idea. It doesn't prove the tool works.
 
 ## The signs
 
+These are the starting numbers for a **normal priority** project. High priority projects warn earlier, and low priority ones later.
+
 | Sign | Amber | Red | Comes from |
 |---|---|---|---|
-| Days left on the contract | 60 | 30 | Project list |
-| Hours used | 70% | 90% | Project list |
+| Contract term: days left | 60 | 30 | Project list |
+| Hours used (OK if the work is as far along as the hours) | 70% | 90% | Project list |
 | Change orders and free work, last 90 days | 1 | 2 | CRM |
 | Oldest open support case | 30 days | 45 days, or escalated | Support tool |
-| Customer question waiting for our reply | 7 days | 14 days | Email |
-| No contact either way | 21 days | 35 days | Email |
-| Times we chased the customer, last 14 days | 2 | 3 | Email |
+| Customer is waiting for our reply | 2 working days | 5 working days | Email |
+| No contact, from us or the customer | 5 working days | 10 working days | Email |
+| Follow-ups we sent, last 14 days | 2 | 3 | Email |
 | Customer is questioning the project | | Yes | Email |
 | Customer success rating | Hot | Very hot | Customer success |
 | Project manager's answers to 10 questions | Any yes | Yes to either of the first two | Project manager |
@@ -36,14 +38,25 @@ I wrote that example to show the idea. It doesn't prove the tool works.
 
 One red means **Act now**. Two ambers mean **Caution**. One amber means **Watch**. A sign with no data shows as "No data", never as OK.
 
-The limits are my starting guesses. You can change them, or switch signs off.
+## Can the rules be changed?
+
+Yes. The **Rules** page has buttons for stricter and softer, and every number can be edited. The numbers are my starting guesses.
+
+- Each project has a priority: High, Normal or Low. Each priority has its own rules.
+- A project in trouble moves to the High rules by itself. Two quiet days can be fine on a small project, but not on a hot one.
+- A low priority project can stay quiet until its next planned call.
+- If there is a good reason for a red, write it down. The sign stops counting for two weeks, and then it comes back.
+
+![The rules page](screenshots/3-rules.png)
 
 ## What you can do with it
 
 - Add a project at any point. You only need today's numbers.
+- See all projects in one table, with the status, the reason, the next step, the owner, the target date and remarks.
+- Hover over any coloured box, or tap it on a phone, to see why it is red or amber.
+- Switch between this week, all 11 signs, and week by week.
 - Load CSV files for projects, change orders, support cases, email and customer success.
-- See why a project is red, and get a draft message to edit. The tool never sends anything.
-- Save each week, and see how the signs change.
+- Get a draft message to edit. The tool never sends anything.
 - Record how each warning ended, so you can see the share of false alarms.
 
 ## Your data
@@ -54,13 +67,14 @@ Everything stays in your own browser. There is no server and no login, and nothi
 
 - It doesn't connect to Jira, a CRM or email. You load files.
 - It uses fixed rules, not AI.
-- The limits have not been tested on real projects.
+- The rules have not been tested on real projects.
+- Working days are Monday to Friday. Public holidays are not taken out.
 
 Next, I would run it on finished projects. Would it have caught the ones that went wrong, and how many false alarms would it have given?
 
 ## How it was built
 
-I designed the signs, limits and rules as a spreadsheet first. Then I built this version with the help of Claude, an AI tool.
+I designed the signs and rules as a spreadsheet first. Then I built this version with the help of Claude, an AI tool.
 
 It is plain HTML, CSS and JavaScript, with nothing to install. Open `index.html` to run it. To run the tests: `node tests/test.js`
 
