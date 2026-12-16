@@ -72,3 +72,7 @@ ol.steps{padding-left:22px}ol.steps li{margin-bottom:8px;max-width:68ch}
 .fields label{align-self:end}
 #theme i{font-style:normal}#theme b{font-weight:inherit}
 .weeks{overflow-x:auto!important}@media(min-width:1400px){.weeks{overflow:visible!important}}
+/* The line between the last warning sign and "What to do next". */
+.board.week thead tr:last-child>:last-child{border-right:1px solid var(--line)}
+.fields input:not([type=checkbox]),.fields select{height:46px}
+td .badge+br+.badge{margin-top:5px}

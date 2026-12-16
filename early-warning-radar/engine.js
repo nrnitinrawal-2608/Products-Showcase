@@ -15,7 +15,7 @@
     { key: 'silence', group: 'contact', label: 'No contact, from us or the customer', row: 'No contact, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'Nobody has written or spoken. On a low priority project this can wait for the next planned call. On a hot one it cannot.' },
     { key: 'chases', group: 'contact', label: 'Follow-ups we sent, last 14 days', row: 'Follow-ups, last 14 days', source: 'Email', dir: 'high', unit: '', help: 'How many times we had to ask the customer again for the same thing.' },
     { key: 'words', group: 'contact', label: 'Customer is questioning the project', row: 'Questioning the project', source: 'Email', dir: 'set', unit: '', help: 'The customer used words like "way forward", "refund" or "re-evaluate".' },
-    { key: 'health', group: 'team', label: 'Customer success rating', row: 'Customer success rating', source: 'Customer success', dir: 'set', unit: '', help: 'What the customer success team thinks. Hot means the customer is unhappy.' },
+    { key: 'health', group: 'team', label: 'Customer success rating', row: 'Customer success rating', source: 'Customer success', dir: 'set', unit: '', help: 'What the customer success team thinks. Warm means they are worried. Hot means the customer is unhappy.' },
     { key: 'judge', group: 'team', label: "Project manager's own answers", row: 'Project manager answers', source: 'Project manager', dir: 'set', unit: '', help: 'Ten yes or no questions about things no tool can see.' },
     { key: 'handover', group: 'team', label: 'Gaps in the sales handover', row: 'Sales handover gaps', source: 'Handover checklist', dir: 'high', unit: 'gaps', amberOnly: true, help: 'Things sales did not pass on at the start, like success criteria or a named sponsor.' }
   ];
@@ -145,7 +145,8 @@
   }
 
   // A project in trouble gets the High rules, whatever its priority says.
-  const bumped = m => m.words ? 'the customer is questioning the project' : m.health === 'Hot' || m.health === 'Very hot' ? `customer success rates it ${m.health}` : m.escalated ? 'a support case is escalated' : '';
+  const counts = (m, k) => !(m.fine || []).includes(k); // a sign that was explained does not count
+  const bumped = m => m.words && counts(m, 'words') ? 'the customer is questioning the project' : m.health === 'Hot' && counts(m, 'health') ? 'customer success rates it Hot' : m.escalated && counts(m, 'cases') ? 'a support case is escalated' : '';
   const rulesFor = m => bumped(m) ? 'High' : m.priority || 'Normal';
   const setup = o => ({ rules: (o && o.rules) || RULES, counts: (o && o.counts) || COUNTS, off: (o && o.off) || [] });
 
@@ -154,7 +155,7 @@
     if (key === 'cases' && m.escalated) return 'red';
     if (v == null) return 'none';
     if (key === 'words') return v ? 'red' : 'ok';
-    if (key === 'health') return v === 'Very hot' ? 'red' : v === 'Hot' ? 'amber' : 'ok';
+    if (key === 'health') return v === 'Hot' ? 'red' : v === 'Warm' ? 'amber' : 'ok';
     if (key === 'judge') return m.instant ? 'red' : v > 0 ? 'amber' : 'ok';
     if (key === 'burn' && m.done != null && m.done >= v) return 'ok';
     const hit = x => x != null && (s.dir === 'low' ? v <= x : v >= x);
@@ -189,20 +190,20 @@
   function ruleText(key, l) {
     const s = SIGNS.find(x => x.key === key), u = s.unit === '%' ? '%' : s.unit ? ' ' + s.unit : '';
     if (key === 'words') return 'Yes is red.';
-    if (key === 'health') return 'Hot is amber, Very hot is red.';
+    if (key === 'health') return 'Warm is amber, Hot is red.';
     if (key === 'judge') return 'Any yes is amber. Yes to question 1 or 2 is red.';
     if (s.amberOnly) return `Amber from ${l[key].amber}${u}.`;
     if (s.dir === 'low') return `Amber at ${l[key].amber}${u} or fewer, red at ${l[key].red} or fewer.`;
     return s.unit === '%' ? `Amber from ${l[key].amber}%, red from ${l[key].red}%.` : `Amber from ${l[key].amber}, red from ${l[key].red}${u}.`;
   }
-  const WORD = { red: 'Red', amber: 'Amber', ok: 'OK', none: 'No data', off: 'Switched off', fine: 'Explained' };
+  const WORD = { red: 'Red', amber: 'Amber', ok: 'OK', none: 'No data', off: 'Switched off', fine: 'OK, explained' };
   // The plain reason behind one coloured box.
   function explain(key, m, opts) {
     const { rules } = setup(opts), sc = score(m, opts), s = SIGNS.find(x => x.key === key), lv = sc.levels[key];
     if (lv === 'off') return 'This sign is switched off on the Rules page.';
     if (lv === 'none') return `No data yet. It comes from: ${s.source}.`;
     const v = show(key, m), rule = ruleText(key, rules[sc.prio]).replace(/from 1 gaps/, 'from 1 gap') + (sc.prio !== 'Normal' && rules[sc.prio][key] ? ` This is the ${sc.prio} priority rule.` : '');
-    if (lv === 'fine') return `${v}. The project manager has explained this, so it is not counted for now.`;
+    if (lv === 'fine') return `${v}. There is a good reason for this, so it is OK for now.`;
     if (key === 'cases' && m.escalated) return `${v}. An escalated case is always red.`;
     if (key === 'burn' && m.done != null) { if (m.done >= m.burn) return `${v}, and ${m.done}% of the work is done. The work is keeping up, so this is OK.`; return `${v}, but only ${m.done}% of the work is done. ${rule}`; }
     if (key === 'silence' && lv === 'ok' && sc.prio === 'Low' && m.nextCall) return `${v}. Low priority, and the next call is planned for ${niceDate(m.nextCall)}, so this is OK.`;
@@ -278,16 +279,16 @@
     row.push(cell.trim()); if (row.some(Boolean)) rows.push(row);
     return rows;
   }
-  // "Contoso Retail Pte. Ltd." and "contoso retail" are the same customer.
+  // "Tavimoor Retail Pte. Ltd." and "tavimoor retail" are the same customer.
   const nameKey = s => String(s).toLowerCase().replace(/[.,]/g, ' ').replace(/\b(pte|pvt|private|ltd|limited|inc|llc|plc|gmbh|corp|corporation|co)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
   const FEEDS = {
     projects: { title: 'Project list', from: 'Your tracker, plus the board status from Jira', cols: ['Account', 'Project', 'Status', 'PM', 'End date', 'Hours budget', 'Hours used', 'Board status', 'Board % done', 'Priority', 'Next call'], need: ['Account', 'Project'],
-      eg: ['Contoso Retail', 'File share migration', 'Active', 'Asha', '2027-02-10', '600', '468', 'On track', '48', 'High', '2027-01-12'] },
-    changes: { title: 'Quotes and change orders', from: 'CRM', cols: ['Account', 'Type', 'Amount', 'Date', 'Note'], need: ['Account', 'Type', 'Date'], eg: ['Contoso Retail', 'Change order', '0', '2026-11-12', 'Two extra weeks, no charge'] },
-    cases: { title: 'Support cases', from: 'Support tool', cols: ['Account', 'Case', 'Subject', 'Status', 'Opened', 'Escalated'], need: ['Account', 'Opened'], eg: ['Contoso Retail', '10482', 'Sync stops on large folders', 'Open', '2026-10-05', 'N'] },
-    mail: { title: 'Email summary', from: 'Your mailbox, one line for each customer', cols: ['Account', 'Last from customer', 'Last from us', 'Oldest question waiting', 'Follow-ups in 14 days', 'Worrying words', 'Note'], need: ['Account'], eg: ['Contoso Retail', '2026-12-11', '2026-12-14', '2026-12-11', '3', 'Y', 'Asked about the way forward'] },
-    health: { title: 'Customer success ratings', from: 'Customer success', cols: ['Account', 'Rating'], need: ['Account', 'Rating'], eg: ['Contoso Retail', 'Hot'] }
+      eg: ['Tavimoor Retail', 'File share migration', 'Active', 'Asha', '2027-02-10', '600', '468', 'On track', '48', 'High', '2027-01-12'] },
+    changes: { title: 'Quotes and change orders', from: 'CRM', cols: ['Account', 'Type', 'Amount', 'Date', 'Note'], need: ['Account', 'Type', 'Date'], eg: ['Tavimoor Retail', 'Change order', '0', '2026-11-12', 'Two extra weeks, no charge'] },
+    cases: { title: 'Support cases', from: 'Support tool', cols: ['Account', 'Case', 'Subject', 'Status', 'Opened', 'Escalated'], need: ['Account', 'Opened'], eg: ['Tavimoor Retail', '10482', 'Sync stops on large folders', 'Open', '2026-10-05', 'N'] },
+    mail: { title: 'Email summary', from: 'Your mailbox, one line for each customer', cols: ['Account', 'Last from customer', 'Last from us', 'Oldest question waiting', 'Follow-ups in 14 days', 'Worrying words', 'Note'], need: ['Account'], eg: ['Tavimoor Retail', '2026-12-11', '2026-12-14', '2026-12-11', '3', 'Y', 'Asked about the way forward'] },
+    health: { title: 'Customer success ratings', from: 'Customer success', cols: ['Account', 'Rating'], need: ['Account', 'Rating'], eg: ['Tavimoor Retail', 'Warm'] }
   };
   const pick = (v, list, dflt) => v ? list.find(x => x.toLowerCase() === v.toLowerCase()) || null : dflt;
   const yesNo = v => /^(y|yes|true|1)$/i.test(v) ? true : /^(n|no|false|0|)$/i.test(v) ? false : null;
@@ -316,7 +317,7 @@
       if (type === 'changes') Object.assign(rec, { type: one('Type', ['Quote', 'Change order'], ''), amount: num('Amount'), date: date('Date'), note: g('Note') });
       if (type === 'cases') Object.assign(rec, { id: g('Case'), subject: g('Subject'), status: /^(closed|resolved|done)$/i.test(g('Status')) ? 'Closed' : 'Open', opened: date('Opened'), escalated: yn('Escalated') });
       if (type === 'mail') Object.assign(rec, { lastIn: date('Last from customer'), lastOut: date('Last from us'), waiting: date('Oldest question waiting'), chases: num('Follow-ups in 14 days'), words: yn('Worrying words'), note: g('Note') });
-      if (type === 'health') rec.rating = one('Rating', ['Good', 'Hot', 'Very hot'], '');
+      if (type === 'health') rec.rating = one('Rating', ['Good', 'Warm', 'Hot'], '');
       const key = nameKey(rec.account);
       if (type !== 'projects' && rec.account && !out.some(p => nameKey(p.account) === key)) bad.push(`"${rec.account}" is not in your project list`);
       bad.length ? skipped.push(`Row ${i + 2}: ${bad.join('; ')}`) : good.push([key, rec]);

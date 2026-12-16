@@ -1,47 +1,61 @@
 (() => {
   'use strict';
-  const R = window.Radar, $ = s => document.querySelector(s), view = $('#view'), KEY = 'early-warning-radar-v2';
+  const R = window.Radar, $ = s => document.querySelector(s), view = $('#view'), TIP_REASON = 'There is a good reason for this';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const nice = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const copy = o => JSON.parse(JSON.stringify(o));
   const CLS = { 'Act now': 'red', Caution: 'amber', Watch: 'watch', OK: 'good', 'No data': 'none', 'Not active': 'none' };
-  const WORD = R.WORD, lv = l => l === 'off' ? 'none' : l;
+  const WORD = R.WORD, lv = l => l === 'off' ? 'none' : l === 'fine' ? 'ok' : l;
   const badge = a => `<span class="badge ${CLS[a]}">${esc(a)}</span>`;
   const tip = lines => `data-tip="${esc([].concat(lines).join('\n'))}"`;
   const MEANING = { 'Act now': 'Red', Caution: 'Amber', Watch: 'Pale amber', OK: 'Green', 'No data': 'Grey', 'Not active': 'Grey' };
   const HINT = '<p class="hint"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10v6M11 5.6v.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><strong>Why is it red or amber?</strong> Move your mouse over any coloured box to see the reason. On a phone, tap the box.</span></p>';
+  const EXPLAIN = `<p class="hint"><span><strong>Is there a good reason for a red or amber?</strong> Click "${TIP_REASON}" next to that sign, and write the reason. The sign turns green and says OK for ${R.FINE_DAYS} days. If it was the last problem, the whole project turns green too. After ${R.FINE_DAYS} days it counts again, so nobody forgets it.</span></p>`;
 
-  /* ---------- saving: only in this browser ---------- */
+  /* ---------- nothing is saved: every visit starts from the same sample projects ---------- */
   const settings = () => ({ rules: copy(R.RULES), counts: copy(R.COUNTS), off: [], phrases: R.PHRASES.slice() });
-  const fresh = () => Object.assign({ v: 2, sample: true }, settings(), Sample.build(today()));
+  const fresh = () => Object.assign({ v: 3, sample: true }, settings(), Sample.build(today()));
   const okRules = r => r && R.PRIORITIES.every(p => r[p] && Object.entries(R.RULES[p]).every(([k, l]) => r[p][k] && Object.keys(l).every(c => typeof r[p][k][c] === 'number' && r[p][k][c] >= 0)));
-  const valid = s => s && s.v === 2 && Array.isArray(s.projects) && Array.isArray(s.log) && Array.isArray(s.history) && okRules(s.rules) && s.counts && s.counts.reds > 0 && s.counts.ambers > 0 && Array.isArray(s.off) && Array.isArray(s.phrases) && s.projects.every(p => p && typeof p.id === 'string' && typeof p.account === 'string' && typeof p.project === 'string');
-  // Data saved by the first version: keep the projects, use the new rules.
-  const upgrade = s => s && s.v === 1 && Array.isArray(s.projects) ? Object.assign({}, s, settings(), { v: 2, projects: s.projects.map(p => Object.assign(R.blank(p.id), p)) }) : s;
-  let state, before = null, week = 7, shown = 'week', only = '', who = '', set = 'Normal';
-  try { let s = JSON.parse(localStorage.getItem(KEY)); if (!s) { const o = JSON.parse(localStorage.getItem('early-warning-radar-v1')); s = o && !o.sample ? upgrade(o) : null; } state = valid(s) ? s : fresh(); } catch (e) { state = fresh(); }
-  const quiet = f => { f(state); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('This browser would not save that. Download a backup.'); } };
-  function change(msg, f) {
-    before = copy(state); f(state);
-    let saved = true; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { saved = false; }
-    draw(); toast(saved ? msg : msg + ' But this browser would not save it, so download a backup.', true);
-  }
+  const valid = s => s && s.v === 3 && Array.isArray(s.projects) && Array.isArray(s.log) && Array.isArray(s.history) && okRules(s.rules) && s.counts && s.counts.reds > 0 && s.counts.ambers > 0 && Array.isArray(s.off) && Array.isArray(s.phrases) && s.projects.every(p => p && typeof p.id === 'string' && typeof p.account === 'string' && typeof p.project === 'string');
+  // Older backups still load. Before version 3 the ratings were called Hot and Very hot. Now they are Warm and Hot.
+  const rating = h => ({ Hot: 'Warm', 'Very hot': 'Hot' }[h] || h);
+  const upgrade = s => {
+    if (s && s.v === 1 && Array.isArray(s.projects)) s = Object.assign({}, s, settings(), { v: 2, projects: s.projects.map(p => Object.assign(R.blank(p.id), p)) });
+    if (s && s.v === 2 && Array.isArray(s.projects) && Array.isArray(s.history)) s = Object.assign({}, s, { v: 3, projects: s.projects.map(p => Object.assign({}, p, { health: rating(p.health) })), history: s.history.map(h => Object.assign({}, h, { m: Object.assign({}, h.m, { health: rating(h.m.health) }) })) });
+    return s;
+  };
+  let state = fresh(), before = null, week = 7, shown = 'week', only = '', who = '', set = 'Normal', kept = true;
+  try { ['early-warning-radar-v1', 'early-warning-radar-v2'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ }
+  // Coming back with the Back button is a new visit too. Your own data is different: ask before it is lost.
+  addEventListener('pageshow', e => { if (e.persisted && state.sample) location.reload(); });
+  addEventListener('beforeunload', e => { if (!state.sample && !kept && state.projects.length) e.preventDefault(); });
+  const quiet = f => { f(state); kept = false; };
+  function change(msg, f) { before = copy(state); f(state); kept = false; draw(); toast(typeof msg === 'function' ? msg() : msg, true); }
   let timer;
   function toast(msg, undo) {
     const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${undo && before ? '<button id="undo">Undo</button>' : ''}`; t.classList.add('on');
     clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 7000);
-    if ($('#undo')) $('#undo').onclick = () => { state = before; before = null; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* shown already */ } draw(); toast('Undone.'); };
+    if ($('#undo')) $('#undo').onclick = () => { state = before; before = null; draw(); toast('Undone.'); };
   }
   function save(name, text, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
   async function clip(text) { try { await navigator.clipboard.writeText(text); toast('Copied.'); } catch (e) { toast('Copy did not work here. Select the text and copy it yourself.'); } }
 
+  // Copied twice: with real headings and bullets for Word, email and Teams, and as plain text for everything else.
+  async function copySummary() {
+    const all = ranked().filter(x => ['Act now', 'Caution'].includes(x.a.alert)), title = `Project warnings, ${nice(today())}`, none = 'No project needs action this week.', ink = { 'Act now': '#b3261e', Caution: '#8a5300' };
+    const L = all.map(({ p, a }) => ({ a, head: `${p.account}, ${p.project}`, why: why(a).map(w => `${w.level}: ${w.name} (${w.value})`), rest: [['Next', R.ACTIONS[a.next]], ['Owner', p.pm], ['Target date', nice(p.due)], ['Remarks', p.remark]].filter(x => x[1]) }));
+    const text = [title, ...(L.length ? L.map(x => [`${x.a.alert.toUpperCase()}: ${x.head}`, 'Why:', ...x.why.map(w => `  • ${w}`), ...x.rest.map(([k, v]) => `${k}: ${v}`)].join('\n')) : [none])].join('\n\n');
+    const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt"><h2 style="font-size:16pt;margin:0 0 10pt">${esc(title)}</h2>${L.length ? L.map(x => `<h3 style="font-size:12pt;margin:14pt 0 4pt"><span style="color:${ink[x.a.alert]}">${esc(x.a.alert)}:</span> ${esc(x.head)}</h3><p style="margin:0"><b>Why:</b></p><ul style="margin:2pt 0 6pt">${x.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>${x.rest.map(([k, v]) => `<p style="margin:0 0 2pt"><b>${k}:</b> ${esc(v)}</p>`).join('')}`).join('') : `<p>${none}</p>`}</div>`;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); toast('Copied. Paste it into Word, email or chat.'); } catch (e) { clip(text); }
+  }
+
   const assess = p => R.assess(p, today(), state);
   const ranked = () => state.projects.map(p => ({ p, a: assess(p) })).sort((x, y) => R.rank(x.a, y.a));
-  const why = a => ['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${s.label} (${R.show(s.key, a.m)})`));
+  const why = a => ['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => { const [name, last] = s.label.split(': '); return { level: WORD[l], name: last ? name : s.label, value: R.show(s.key, a.m) }; }));
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const reason = a => a.alert === 'Not active' ? 'This project is not active, so it is not scored.' : [{ 'Act now': 'At least one sign is past its red limit.', Caution: 'Several signs need a look.', Watch: 'One sign is past its amber limit.', OK: 'No sign is past its limit.', 'No data': 'There is no data for this project yet.' }[a.alert], ...['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${WORD[l]}: ${s.label}`)), ...(a.missing ? [`${plural(a.missing, 'sign')} without data`] : [])];
+  const reason = a => a.alert === 'Not active' ? 'This project is not active, so it is not scored.' : [{ 'Act now': 'At least one sign is past its red limit.', Caution: 'Several signs need a look.', Watch: 'One sign is past its amber limit.', OK: 'No sign is past its limit.', 'No data': 'There is no data for this project yet.' }[a.alert], ...['red', 'amber'].flatMap(l => R.SIGNS.filter(s => a.levels[s.key] === l).map(s => `${WORD[l]}: ${s.label}`)), ...R.SIGNS.filter(s => a.levels[s.key] === 'fine').map(s => `${WORD.fine}: ${s.label}`), ...(a.missing ? [`${plural(a.missing, 'sign')} without data`] : [])];
   const cellText = (key, m) => { const v = m[key]; return v == null ? '–' : key === 'burn' ? v + '%' : key === 'words' ? (v ? 'Yes' : 'No') : String(v); };
 
   /* ---------- the week by week picture ---------- */
@@ -84,7 +98,7 @@
       return `<h1>${n('Act now') ? `${plural(n('Act now'), 'project')} need${n('Act now') === 1 ? 's' : ''} action now` : 'Nothing needs action now'}</h1>
         ${hidden ? `<p><strong>${hidden === 1 ? 'One of them still says' : hidden + ' of them still say'} "On track" on the project board.</strong></p>` : ''}
         <div class="tiles" role="group" aria-label="Show only one status"><button id="f-all" data-only="" aria-pressed="${!only}"><b class="none">${all.length}</b><span>All projects</span></button>${['Act now', 'Caution', 'Watch', 'OK', 'No data', 'Not active'].filter(n).map(k => `<button id="f-${k.replace(' ', '')}" data-only="${k}" aria-pressed="${only === k}"><b class="${CLS[k]}">${n(k)}</b><span>${k}<small>${MEANING[k]}</small></span></button>`).join('')}</div>
-        ${HINT}
+        ${HINT.replace('tap the box.', 'tap the box. <strong>Is there a good reason for it?</strong> Click the customer name and write it down, and that sign turns green.')}
         <div class="bar"><div class="seg" role="group" aria-label="What to show">${V.map(([k, t]) => `<button id="v-${k}" data-view="${k}" aria-pressed="${shown === k}">${t}</button>`).join('')}</div><select id="who" aria-label="Owner"><option value="">All owners</option>${owners.map(o => `<option${o === who ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
           <div class="push"><button class="main" id="snap" ${tip("Keeps a copy of this week's status, so you can compare it in the Week by week view.")}>Save this week</button><button id="summary">Copy summary</button><button id="csv">Download</button></div></div>
         ${rows.length ? table(rows) : '<p>No projects match. Choose "All projects" or another owner.</p>'}`;
@@ -102,7 +116,7 @@
         <div class="two"><div><label for="feed">What are you loading?<select id="feed">${Object.entries(R.FEEDS).map(([k, f]) => `<option value="${k}">${esc(f.title)}</option>`).join('')}</select></label><p id="feedinfo" style="margin-top:10px"></p>
           <div class="row"><button id="tpl">Download the template</button></div></div>
           <div><label for="file">Choose a CSV file<input type="file" id="file" accept=".csv,.tsv,.txt,text/csv"></label><label for="paste" style="margin-top:12px">Or paste it here<textarea id="paste" rows="5"></textarea></label><div class="row"><button class="main" id="load">Load</button></div></div></div><div id="report" aria-live="polite"></div>
-        <h2>Backup</h2><p>Everything stays in this browser. Nothing is sent anywhere. Download a backup if you want to keep it or move it to another computer.</p>
+        <h2>Backup</h2><p>Nothing is saved and nothing is sent anywhere. When you refresh or reopen this page, it starts again with the sample projects. Download a backup to keep your work, and restore it next time.</p>
         <div class="row"><button id="backup">Download backup</button><label class="btn" for="restore" style="position:relative">Restore a backup<input type="file" id="restore" accept=".json" style="position:absolute;inset:0;opacity:0;margin:0"></label><button id="empty">Start empty</button><button id="reset">Bring back the sample projects</button></div>`;
     },
     rules() {
@@ -132,14 +146,15 @@
         ['Can I change the rules?', 'Yes. The Rules page has buttons for stricter and softer, and you can edit every number. You can also switch signs off.'],
         ['Is the same rule right for every project?', 'No. High priority projects warn earlier, and low priority ones later. If a project gets into trouble, it moves to the High rules by itself.'],
         ['Is it OK if nobody has spoken for a few days?', 'It depends on the project. On a quiet, low priority one, yes, until the next planned call. On a hot one, two working days is already amber.'],
-        ['What if there is a good reason for a red?', 'Open the project and write the reason next to the sign. It stops counting for two weeks, and then it comes back, so nobody forgets it.'],
+        ['What if there is a good reason for a red?', 'Open the project and write the reason next to the sign. It turns green for two weeks, and then it counts again, so nobody forgets it.'],
         ['90% of the hours are used, but we are nearly done. Is that red?', 'No. If the work is at least as far along as the hours, it stays OK.'],
         ['Could we build this in Jira or Power BI?', 'Probably, yes. This is a quick way to find out which signs really help, before anyone spends time on that.'],
         ['Does it use AI?', 'Not to decide anything. The rules are fixed, so you can always see why a project is red. I built the tool with the help of Claude, an AI tool.'],
         ['Who is it for?', 'Project managers and their delivery lead. It is for internal use, not for customers.'],
         ['What if the numbers are old?', 'If a project has not been updated for more than 7 days, the radar says so next to its name.'],
         ['How much time does it take?', 'My aim is about 15 minutes a week. I have not measured it yet.'],
-        ['Is the data safe?', 'It stays in your own browser. There is no server and no login. Please do not load real customer data unless your company allows it.'],
+        ['Is the data safe?', 'It stays in your own browser tab, and it is gone when you close it. There is no server and no login. Please do not load real customer data unless your company allows it.'],
+        ['Are my changes saved?', 'No. Try anything you like. When you or anyone else opens the link again, it starts fresh. To keep your work, download a backup on the Add data page.'],
         ['Does it work? Is there proof?', 'Not yet. It has only made-up data. The next step is to run it on finished projects, and count what it would have caught and how many false alarms it would have given.']
       ];
       return `<h1>It doesn't replace Jira. It adds the signs from outside it.</h1><p>Jira is good for tasks, sprints and capacity. But many projects look green on the board for too long, because the early signs are in other places.</p>
@@ -155,10 +170,10 @@
     p(id) {
       const p = state.projects.find(x => x.id === id); if (!p) return '<h1>This project is not here any more</h1><p><a href="#radar">Back to the radar</a></p>';
       const a = assess(p), on = p.status === 'Active', msg = R.draft(p, a.m, a.next), H = state.history.filter(h => h.pid === id).sort((x, y) => x.date.localeCompare(y.date)).slice(-12), ans = p.answers || {}, bump = R.bumped(a.m), fine = p.fine || {};
-      const row = s => { const l = a.levels[s.key]; return `<tr><td><strong>${esc(s.label)}</strong><br><small>From: ${esc(s.source)}</small></td><td><span class="badge ${lv(l)}">${WORD[l]}</span></td><td>${esc(R.explain(s.key, a.m, state))}${l === 'red' || l === 'amber' ? `<details class="ex"><summary>There is a good reason for this</summary><label for="ex-${s.key}">What is the reason?<input id="ex-${s.key}"></label><button data-fine="${s.key}">Don't count it for ${R.FINE_DAYS} days</button></details>` : l === 'fine' ? `<br><small>Reason: ${esc(fine[s.key].note)} (${nice(fine[s.key].date)})</small> <button class="plain" data-unfine="${s.key}">Count it again</button>` : ''}</td></tr>`; };
+      const row = s => { const l = a.levels[s.key]; return `<tr><td><strong>${esc(s.label)}</strong><br><small>From: ${esc(s.source)}</small></td><td><span class="badge ${l === 'fine' ? 'good' : lv(l)}">${l === 'fine' ? 'OK' : WORD[l]}</span>${l === 'fine' ? '<br><span class="badge fine">Explained</span>' : ''}</td><td>${esc(R.explain(s.key, a.m, state))}${l === 'red' || l === 'amber' ? `<details class="ex"><summary>${TIP_REASON}</summary><label for="ex-${s.key}">What is the reason?<input id="ex-${s.key}"></label><button data-fine="${s.key}">Make it OK for ${R.FINE_DAYS} days</button></details>` : l === 'fine' ? `<br><small>Reason: ${esc(fine[s.key].note)} (OK until ${nice(R.addDays(fine[s.key].date, R.FINE_DAYS))})</small> <button class="plain" data-unfine="${s.key}">Count it again</button>` : ''}</td></tr>`; };
       return `<p><a href="#radar">Back to the radar</a></p><h1>${esc(p.account)}</h1><p>${esc(p.project)}${p.pm ? `, run by ${esc(p.pm)}` : ''}</p><div class="row">${badge(a.alert)}<span>Project board: <strong>${esc(p.board || 'no status')}</strong>${p.boardDone != null ? `, ${esc(p.boardDone)}% done` : ''}</span><label for="prio" style="display:flex;gap:8px;align-items:center">Priority <select id="prio" style="width:auto;margin:0">${R.PRIORITIES.map(x => `<option${x === (p.priority || 'Normal') ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
         ${on && bump && a.m.priority !== 'High' ? `<p class="hint"><span><strong>The High priority rules are used for now,</strong> because ${esc(bump)}.</span></p>` : ''}
-        ${on ? `<div class="two"><section><h2 style="margin-top:8px">The signs, and why</h2><table class="stack"><thead><tr><th>Sign</th><th>Level</th><th>Why</th></tr></thead><tbody>${R.SIGNS.map(row).join('')}</tbody></table>${p.mail && p.mail.note ? `<p><small>Email note: ${esc(p.mail.note)}</small></p>` : ''}</section>
+        ${on ? `<div class="two"><section><h2 style="margin-top:8px">The signs, and why</h2>${EXPLAIN}<table class="stack"><thead><tr><th>Sign</th><th>Level</th><th>Why</th></tr></thead><tbody>${R.SIGNS.map(row).join('')}</tbody></table>${p.mail && p.mail.note ? `<p><small>Email note: ${esc(p.mail.note)}</small></p>` : ''}</section>
         <section class="zone"><h2 style="margin-top:0">Do this next</h2><p><strong>${esc(R.ACTIONS[a.next])}</strong></p>${msg ? `<label for="msg">Draft message. Fill in the [brackets] before you send it.<textarea id="msg" rows="11">${esc(msg)}</textarea></label><div class="row"><button class="main" id="copymsg">Copy message</button></div>` : ''}
           <div class="fields"><label for="owner">Owner<input id="owner" value="${esc(p.pm)}"></label><label for="due">Target date<input type="date" id="due" value="${esc(p.due || R.addDays(today(), 3))}"></label></div><div class="row"><button id="addlog">Add to the action log</button></div></section></div>
         <h2>The 10 questions</h2><p>Some risks are only in the project manager's head. Tick what is true today. Answers count for ${R.ANSWER_DAYS} days. The first two turn the project red.</p><table class="stack mid"><thead><tr><th class="qno" scope="col">No.</th><th scope="col">Question</th><th scope="col">If it is true</th><th scope="col">True today?</th></tr></thead><tbody>${R.QUESTIONS.map((q, i) => `<tr><td class="qno" style="text-align:left">${i + 1}</td><td><label for="q-${q.id}" style="font-weight:400">${esc(q.text)}</label></td><td class="tick"><span class="badge ${q.instant ? 'red' : 'amber'}">${q.instant ? 'Red' : 'Amber'}</span></td><td class="tick"><label class="check"><input type="checkbox" id="q-${q.id}" data-q="${q.id}" ${ans[q.id] && ans[q.id].yes ? 'checked' : ''}>Yes</label></td></tr>`).join('')}</tbody></table><div class="row"><button id="saveq">Save answers</button></div>` : `<p>This project is ${esc(p.status.toLowerCase())}, so it is not scored.</p>`}
@@ -170,7 +185,7 @@
       const e = p.mail || {}, f = (n, label, v, type) => `<label for="${n}">${label}<input id="${n}" name="${n}" type="${type || 'text'}" ${type === 'number' ? 'min="0" step="any"' : ''} value="${esc(v)}"></label>`;
       const s = (n, label, v, list) => `<label for="${n}">${label}<select id="${n}" name="${n}">${list.map(([x, t]) => `<option value="${esc(x)}"${x === (v || '') ? ' selected' : ''}>${esc(t || x)}</option>`).join('')}</select></label>`;
       return `<h1>${id ? `Change ${esc(p.account)}` : 'Add a project'}</h1><p>Only the first two boxes are needed. Leave the rest empty if you don't know. Empty ones show as "No data", not as OK.</p><form id="form" novalidate>
-        <fieldset><legend>Project</legend><div class="fields">${f('account', 'Customer', p.account)}${f('project', 'Project name', p.project)}${s('status', 'Status', p.status, [['Active'], ['On hold'], ['Closed']])}${s('priority', 'Priority', p.priority || 'Normal', [['High'], ['Normal'], ['Low']])}${f('pm', 'Owner (project manager)', p.pm)}${f('nextCall', 'Next planned call with the customer', p.nextCall, 'date')}${f('end', 'Contract end date', p.end, 'date')}${f('budget', 'Hours budget', p.budget, 'number')}${f('used', 'Hours used', p.used, 'number')}${s('board', 'Project board status', p.board, [['', 'Not known'], ['On track'], ['At risk'], ['Late']])}${f('boardDone', 'Board % done', p.boardDone, 'number')}${s('health', 'Customer success rating', p.health, [['', 'Not known'], ['Good'], ['Hot'], ['Very hot']])}</div></fieldset>
+        <fieldset><legend>Project</legend><div class="fields">${f('account', 'Customer', p.account)}${f('project', 'Project name', p.project)}${s('status', 'Status', p.status, [['Active'], ['On hold'], ['Closed']])}${s('priority', 'Priority', p.priority || 'Normal', [['High'], ['Normal'], ['Low']])}${f('pm', 'Owner (project manager)', p.pm)}${f('nextCall', 'Next planned call with the customer', p.nextCall, 'date')}${f('end', 'Contract end date', p.end, 'date')}${f('budget', 'Hours budget', p.budget, 'number')}${f('used', 'Hours used', p.used, 'number')}${s('board', 'Project board status', p.board, [['', 'Not known'], ['On track'], ['At risk'], ['Late']])}${f('boardDone', 'Board % done', p.boardDone, 'number')}${s('health', 'Customer success rating', p.health, [['', 'Not known'], ['Good'], ['Warm'], ['Hot']])}</div></fieldset>
         <fieldset><legend>Email</legend><div class="fields">${f('lastIn', 'Last email from customer', e.lastIn, 'date')}${f('lastOut', 'Last email from us', e.lastOut, 'date')}${f('waiting', 'Their oldest question still waiting', e.waiting, 'date')}${f('chases', 'Follow-ups we sent, last 14 days', e.chases, 'number')}${s('words', 'Are they questioning the project?', e.words == null ? '' : e.words ? 'Y' : 'N', [['', 'Not known'], ['N', 'No'], ['Y', 'Yes']])}${f('note', 'Short note', e.note)}</div>
           <details><summary>Check an email for worrying words</summary><label for="mailtext" style="margin-top:10px">Paste the email. It is only checked here, and not saved.<textarea id="mailtext" rows="4"></textarea></label><p id="found" aria-live="polite"></p></details></fieldset>
         <fieldset><legend>Support cases</legend><div id="cases"></div><div class="row"><button type="button" data-add="cases">Add a case</button><label class="check"><input type="checkbox" id="nocases" ${p.cases && !p.cases.length ? 'checked' : ''}>I checked, and there are none</label></div></fieldset>
@@ -197,9 +212,9 @@
       view.querySelectorAll('[data-only]').forEach(b => { b.onclick = () => { only = b.dataset.only; draw(); $('#' + b.id) && $('#' + b.id).focus(); }; });
       view.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { shown = b.dataset.view; draw(); $('#' + b.id).focus(); }; });
       on('#who', e => { who = e.target.value; draw(); $('#who').focus(); }, 'onchange');
-      view.querySelectorAll('[data-in]').forEach(i => { i.onchange = () => { quiet(s => { s.projects.find(p => p.id === i.dataset.id)[i.dataset.in] = i.value.trim(); }); if (i.type === 'date') i.className = i.value && i.value < today() ? 'late' : ''; toast('Saved.'); }; });
-      on('#snap', () => change('Saved this week for every active project.', s => { const t = today(); s.history = s.history.filter(h => h.date !== t); s.projects.filter(p => p.status === 'Active').forEach(p => s.history.push({ pid: p.id, date: t, m: R.measure(p, t), board: p.board })); }));
-      on('#summary', () => { const all = ranked().filter(x => ['Act now', 'Caution'].includes(x.a.alert)); clip(`Project warnings, ${nice(today())}\n\n` + (all.length ? all.map(({ p, a }) => `${a.alert}: ${p.account}, ${p.project}\nWhy: ${why(a).join(', ')}\nNext: ${R.ACTIONS[a.next]}${p.pm ? ` (${p.pm}${p.due ? `, by ${nice(p.due)}` : ''})` : ''}${p.remark ? `\nRemarks: ${p.remark}` : ''}`).join('\n\n') : 'No project needs action this week.')); });
+      view.querySelectorAll('[data-in]').forEach(i => { i.onchange = () => { quiet(s => { s.projects.find(p => p.id === i.dataset.id)[i.dataset.in] = i.value.trim(); }); if (i.type === 'date') i.className = i.value && i.value < today() ? 'late' : ''; toast('Updated.'); }; });
+      on('#snap', () => change('This week is added to the Week by week view.', s => { const t = today(); s.history = s.history.filter(h => h.date !== t); s.projects.filter(p => p.status === 'Active').forEach(p => s.history.push({ pid: p.id, date: t, m: R.measure(p, t), board: p.board })); }));
+      on('#summary', copySummary);
       on('#csv', () => save(`radar-${today()}.csv`, '﻿' + R.toCSV([['Account', 'Project', 'Owner', 'Priority', 'RAG status', 'Project board', ...R.SIGNS.map(s => s.label), 'What to do next', 'Target date', 'Remarks'], ...ranked().map(({ p, a }) => [p.account, p.project, p.pm, p.priority, a.alert, p.board, ...R.SIGNS.map(s => R.show(s.key, a.m)), a.alert === 'Not active' ? '' : R.ACTIONS[a.next], p.due, p.remark])]), 'text/csv'));
     },
     example() {
@@ -232,7 +247,7 @@
         change(`${plural(r.used, 'row')} loaded.`, s => { if (s.sample) { s.sample = false; s.log = []; s.history = []; } s.projects = r.projects; s.projects.forEach(p => { if (r.touched.includes(p.id)) p.updated = today(); }); });
         $('#feed').value = k; $('#feed').onchange(); $('#report').innerHTML = `<p><strong>${plural(r.used, 'row')} loaded.</strong> <a href="#radar">See the radar</a></p>${sk}`;
       });
-      on('#backup', () => save(`radar-backup-${today()}.json`, JSON.stringify(state), 'application/json'));
+      on('#backup', () => { kept = true; save(`radar-backup-${today()}.json`, JSON.stringify(state), 'application/json'); });
       on('#restore', async e => { try { const s = upgrade(JSON.parse(await e.target.files[0].text())); if (!valid(s)) throw 0; change('Backup restored.', () => { state = s; }); } catch (x) { toast('That file is not a backup from this tool.'); } }, 'onchange');
       on('#empty', () => change('All projects removed.', s => { s.sample = false; s.projects = []; s.log = []; s.history = []; }));
       on('#reset', () => change('The sample projects are back. Your own data was replaced.', () => { state = fresh(); }));
@@ -264,7 +279,7 @@
       const p = state.projects.find(x => x.id === id); if (!p) return; const a = assess(p);
       on('#copymsg', () => clip($('#msg').value));
       on('#prio', e => change('Priority changed.', s => { s.projects.find(x => x.id === id).priority = e.target.value; }), 'onchange');
-      view.querySelectorAll('[data-fine]').forEach(b => { b.onclick = () => { const i = $('#ex-' + b.dataset.fine), note = i.value.trim(); if (!note) { toast('Please write the reason first.'); return i.focus(); } change('Saved. This sign will not count for two weeks.', s => { const x = s.projects.find(y => y.id === id); x.fine = Object.assign({}, x.fine, { [b.dataset.fine]: { note, date: today() } }); }); }; });
+      view.querySelectorAll('[data-fine]').forEach(b => { b.onclick = () => { const i = $('#ex-' + b.dataset.fine), note = i.value.trim(); if (!note) { toast('Please write the reason first.'); return i.focus(); } change(() => `This sign is now OK for ${R.FINE_DAYS} days. The project is now: ${assess(state.projects.find(y => y.id === id)).alert}.`, s => { const x = s.projects.find(y => y.id === id); x.fine = Object.assign({}, x.fine, { [b.dataset.fine]: { note, date: today() } }); }); }; });
       view.querySelectorAll('[data-unfine]').forEach(b => { b.onclick = () => change('It counts again.', s => { delete s.projects.find(y => y.id === id).fine[b.dataset.unfine]; }); });
       on('#addlog', () => change('Added to the action log.', s => { s.projects.find(x => x.id === id).due = $('#due').value; s.log.push({ id: uid(), date: today(), account: p.account, alert: a.alert, action: R.ACTIONS[a.next], owner: $('#owner').value.trim(), due: $('#due').value, outcome: 'Still open', closed: '' }); }));
       on('#saveq', () => { const v = R.QUESTIONS.map(q => [q.id, { yes: $('#q-' + q.id).checked, date: today() }]); change('Answers saved.', s => { s.projects.find(x => x.id === id).answers = Object.fromEntries(v); }); });
@@ -301,7 +316,7 @@
     if (x && view.querySelector('.scroll')) view.querySelector('.scroll').scrollLeft = x;
     document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const tab = document.querySelector('nav [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60;
-    $('#notice').textContent = state.sample ? 'This is a demo. Every customer, person and number here is made up.' : 'Your data stays in this browser. Nothing is sent anywhere.';
+    $('#notice').textContent = state.sample ? 'This is a demo. Every customer, person and number is made up. Change anything you like: it starts fresh each time the page is opened.' : 'Your data is only in this tab. Download a backup on the Add data page before you close it.';
     const now = location.hash || '#radar'; if (now !== lastPage && lastPage !== '') { scrollTo(0, 0); view.focus({ preventScroll: true }); } lastPage = now;
   }
 

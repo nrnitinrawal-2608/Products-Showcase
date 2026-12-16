@@ -32,7 +32,7 @@ These are the starting numbers for a **normal priority** project. High priority 
 | No contact, from us or the customer | 5 working days | 10 working days | Email |
 | Follow-ups we sent, last 14 days | 2 | 3 | Email |
 | Customer is questioning the project | | Yes | Email |
-| Customer success rating | Hot | Very hot | Customer success |
+| Customer success rating | Warm | Hot | Customer success |
 | Project manager's answers to 10 questions | Any yes | Yes to either of the first two | Project manager |
 | Gaps in the sales handover | 3 | | Handover checklist |
 
@@ -45,7 +45,7 @@ Yes. The **Rules** page has buttons for stricter and softer, and every number ca
 - Each project has a priority: High, Normal or Low. Each priority has its own rules.
 - A project in trouble moves to the High rules by itself. Two quiet days can be fine on a small project, but not on a hot one.
 - A low priority project can stay quiet until its next planned call.
-- If there is a good reason for a red, write it down. The sign stops counting for two weeks, and then it comes back.
+- If there is a good reason for a red, write it down. The sign turns green for two weeks, and then it counts again.
 
 ![The rules page](screenshots/3-rules.png)
 
@@ -57,12 +57,13 @@ Yes. The **Rules** page has buttons for stricter and softer, and every number ca
 - Switch between this week, all 11 signs, and week by week.
 - Switch between light and dark with the button at the top right. Light is the default.
 - Load CSV files for projects, change orders, support cases, email and customer success.
+- Copy a summary into Word or email, with headings and bullets.
 - Get a draft message to edit. The tool never sends anything.
 - Record how each warning ended, so you can see the share of false alarms.
 
 ## Your data
 
-Everything stays in your own browser. There is no server and no login, and nothing is sent anywhere. Please don't load real customer data unless your company allows it.
+Nothing is saved. Every time the page is opened, it starts fresh with the sample projects. If you load your own data, it stays in your browser tab, and you can download a backup to keep it. There is no server and no login, and nothing is sent anywhere. Please don't load real customer data unless your company allows it.
 
 ## What it doesn't do yet
 

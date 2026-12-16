@@ -4,9 +4,20 @@
 
 🌐 **Portfolio page:** [nrnitinrawal-2608.github.io/Products-Showcase](https://nrnitinrawal-2608.github.io/Products-Showcase/)
 
----
+| | Project | What it does | Status |
+|---|---|---|---|
+| **1** | [**OrdersIn**](#1--ordersin) | Runs the daily work of a home food business | 🟢 Live beta |
+| **2** | [**Project early warning radar**](#2--project-early-warning-radar) | Shows which project needs help first | 🟡 Prototype |
 
-## OrdersIn
+<br>
+
+<table>
+<tr><th align="left">
+
+## 1 · OrdersIn
+
+</th></tr>
+<tr><td>
 
 <img src="assets/ordersin-logo.png" height="36" alt="OrdersIn">
 
@@ -23,9 +34,19 @@ A mobile web app that runs the daily operations of a one-person food business: o
 
 `React 19` `TypeScript` `Firebase` `Cloud Functions` `PWA`
 
----
+</td></tr>
+</table>
 
-## Project early warning radar
+<br>
+<br>
+
+<table>
+<tr><th align="left">
+
+## 2 · Project early warning radar
+
+</th></tr>
+<tr><td>
 
 **Which project should I look at first?**
 Many projects look green on the board until it's too late. This puts 11 warning signs in one place, like an old support case, hours going too fast, or a customer who stopped replying. It shows which project needs help, why, and what to do next.
@@ -38,6 +59,9 @@ Many projects look green on the board until it's too late. This puts 11 warning 
 
 `HTML` `CSS` `JavaScript` `No sign-in`
 
----
+</td></tr>
+</table>
+
+<br>
 
 **More on the way.** Each new project lands here when it's live.

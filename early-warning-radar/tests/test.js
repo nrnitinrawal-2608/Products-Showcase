@@ -67,9 +67,9 @@ test('CSV: quotes, commas, new lines and tabs', () => {
 });
 test('CSV: company names match with or without Pte Ltd', () => {
   let id = 0; const nid = () => 'n' + id++;
-  let r = R.importFeed([], 'projects', 'Account,Project,End date,Hours budget,Hours used\nContoso Retail,Move,16 Jan 2027,"1,000",950\nBad,One,01/02/2027,5,x', nid);
+  let r = R.importFeed([], 'projects', 'Account,Project,End date,Hours budget,Hours used\nTavimoor Retail,Move,16 Jan 2027,"1,000",950\nBad,One,01/02/2027,5,x', nid);
   assert.equal(r.used, 1); assert.equal(r.skipped.length, 1); assert.equal(r.projects[0].budget, 1000);
-  const c = R.importFeed(r.projects, 'cases', 'Account,Opened,Status\nCONTOSO RETAIL PTE. LTD.,2026-10-01,Open\nNobody,2026-10-01,Open', nid);
+  const c = R.importFeed(r.projects, 'cases', 'Account,Opened,Status\nTAVIMOOR RETAIL PTE. LTD.,2026-10-01,Open\nNobody,2026-10-01,Open', nid);
   assert.equal(c.projects[0].cases.length, 1); assert.match(c.skipped[0], /not in your project list/);
   assert.equal(r.projects[0].cases, null);
   assert.ok(R.importFeed([], 'cases', 'Foo\n1', nid).error);
@@ -93,5 +93,12 @@ test('the example ends on the same numbers as the live sample project', () => {
 test('sample projects look the same on any day of the week', () => {
   const want = ['Act now', 'Act now', 'Caution', 'Caution', 'Watch', 'OK', 'OK', 'Not active'];
   for (let i = 0; i < 14; i++) assert.deepEqual(Sample.build(d(i)).projects.map(p => R.assess(p, d(i)).alert), want, 'day ' + i);
+});
+test('customer success: Warm is amber, Hot is red and brings the High rules', () => {
+  const s = h => R.assess(base({ health: h }), T); assert.equal(s('Warm').levels.health, 'amber'); assert.equal(s('Warm').prio, 'Normal'); assert.equal(s('Hot').levels.health, 'red'); assert.equal(s('Hot').prio, 'High');
+});
+test('explaining the last bad sign turns the project OK, and drops the High rules it caused', () => {
+  const p = base({ mail: { lastIn: R.workDaysAgo(T, 3), lastOut: '', waiting: '', chases: 0, words: true } }); assert.equal(R.assess(p, T).alert, 'Act now');
+  p.fine = { words: { note: 'It was about next year', date: T } }; const a = R.assess(p, T); assert.equal(a.alert, 'OK'); assert.equal(a.prio, 'Normal'); assert.equal(R.group('contact', a.m).text, 'OK, explained');
 });
 console.log(`\n${n} tests passed`);
