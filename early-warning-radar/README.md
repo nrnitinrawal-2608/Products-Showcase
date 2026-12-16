@@ -43,8 +43,8 @@ One red means **Act now**. Two ambers mean **Caution**. One amber means **Watch*
 Yes. The **Rules** page has buttons for stricter and softer, and every number can be edited. The numbers are my starting guesses.
 
 - Each project has a priority: High, Normal or Low. Each priority has its own rules.
-- A project in trouble moves to the High rules by itself. Two quiet days can be fine on a small project, but not on a hot one.
-- A low priority project can stay quiet until its next planned call.
+- A project in trouble moves to the High rules by itself. Two quiet days can be fine on a low priority project, but not on a hot one.
+- A low priority project can stay quiet until its next planned call, for up to 20 working days.
 - If there is a good reason for a red, write it down. The sign turns green for two weeks, and then it counts again.
 
 ![The rules page](screenshots/3-rules.png)
@@ -63,7 +63,7 @@ Yes. The **Rules** page has buttons for stricter and softer, and every number ca
 
 ## Your data
 
-Nothing is saved. Every time the page is opened, it starts fresh with the sample projects. If you load your own data, it stays in your browser tab, and you can download a backup to keep it. There is no server and no login, and nothing is sent anywhere. Please don't load real customer data unless your company allows it.
+Nothing is saved, except your choice of light or dark. Every time the page is opened, it starts fresh with the sample projects. If you load your own data, it stays in your browser tab, and you can download a backup to keep it. There is no server and no login, and nothing is sent anywhere. Please don't load real customer data unless your company allows it.
 
 ## What it doesn't do yet
 

@@ -42,7 +42,7 @@
       P('s3', 'Fennimarsh Health', 'Branch office rollout, 14 sites', 'Asha', 118, 480, 350, 'On track', 52, { cases: [{ id: '10561', subject: 'Slow file open at two sites', status: 'Open', opened: d(-34), escalated: false }], mail: mail(2, 1, 0, 1, 0), due: d(5), remark: 'Review hours with the team' }),
       P('s4', 'Quillanberry Foods', 'Old file server replacement', 'Meera', 48, 260, 148, 'On track', 60, { mail: mail(8, 7, 0, 0, 0, 'Sponsor is on leave'), due: d(6), remark: 'Sponsor is on leave' }),
       P('s5', 'Pendrovia Logistics', 'Cloud storage pilot', 'Daniel', 95, 150, 60, 'On track', 45, { mail: mail(2, 1, 0, 2, 0), remark: 'Waiting for the test users' }),
-      P('s6', 'Zunavale Media', 'Large media archive move', 'Meera', 140, 700, 245, 'At risk', 33, { priority: 'High', cases: [{ id: '10590', subject: 'Question about folder limits', status: 'Open', opened: d(-9), escalated: false }], mail: mail(1, 1, 0, 0, 0) }),
+      P('s6', 'Zunavale Media', 'Large media archive move', 'Meera', 140, 700, 245, 'At risk', 33, { priority: 'High', cases: [{ id: '10590', subject: 'Question about folder limits', status: 'Open', opened: d(-9), escalated: false }, { id: '10533', subject: 'Slow preview of large files', status: 'Closed', opened: d(-53), escalated: false }], mail: mail(1, 1, 0, 0, 0) }),
       P('s7', 'Mistravane Air', 'Second site failover test', 'Asha', 82, 200, 96, 'On track', 50, { priority: 'Low', nextCall: d(6), mail: mail(9, 8, 0, 0, 0), remark: 'Quiet until the next call' }),
       P('s8', 'Drumbleforth Works', 'Design team file access', 'Daniel', 160, 180, 40, '', 20, { status: 'On hold', mail: mail(28, 27, 0, 0, 0, 'Customer asked to pause') })
     ];
@@ -50,12 +50,15 @@
       { id: 'l1', date: d(-35), account: 'Tavimoor Retail', alert: 'Act now', action: R.ACTIONS[7], owner: 'Asha', due: d(-33), outcome: 'Still open', closed: '' },
       { id: 'l2', date: d(-28), account: 'Mistravane Air', alert: 'Act now', action: R.ACTIONS[1], owner: 'Asha', due: d(-27), outcome: 'Fixed', closed: d(-26) },
       { id: 'l3', date: d(-21), account: 'Zunavale Media', alert: 'Act now', action: R.ACTIONS[4], owner: 'Meera', due: d(-18), outcome: 'False alarm', closed: d(-20) },
-      { id: 'l4', date: d(-14), account: 'Pendrovia Logistics', alert: 'Act now', action: R.ACTIONS[6], owner: 'Daniel', due: d(-10), outcome: 'Fixed', closed: d(-9) }
+      { id: 'l4', date: d(-14), account: 'Pendrovia Logistics', alert: 'Act now', action: R.ACTIONS[7], owner: 'Daniel', due: d(-10), outcome: 'Fixed', closed: d(-9) }
     ];
     const history = story(today).map(x => ({ pid: 's1', date: x.date, m: x.m, board: x.board }));
-    // Earlier weeks for the other projects: the same project with fewer hours used and fewer follow-ups.
+    // Earlier weeks for the other projects: fewer hours used and fewer follow-ups, plus the three problems that are in the action log.
     projects.slice(1, 7).forEach(p => { for (let k = 5; k > 0; k--) {
-      const old = Object.assign({}, p, { used: p.used - Math.round(p.budget * 0.05 * k), boardDone: Math.max(0, p.boardDone - 4 * k), mail: Object.assign({}, p.mail, { waiting: '', lastIn: R.addDays(d(-7 * k), -1), lastOut: R.addDays(d(-7 * k), -1), chases: Math.max(0, p.mail.chases - k) }) });
+      const old = Object.assign({}, p, { used: p.used - Math.round(p.budget * 0.05 * k), boardDone: Math.max(0, p.boardDone - 4 * k), mail: Object.assign({}, p.mail, { waiting: '', lastIn: R.addDays(d(-7 * k), -1), lastOut: R.addDays(d(-7 * k), -1), chases: Math.max(0, p.mail.chases - k) }) }), then = d(-7 * k);
+      if (p.id === 's7' && k === 4) old.mail.waiting = R.workDaysAgo(then, 8);
+      if (p.id === 's6' && k >= 3) old.cases = p.cases.map(c => c.id === '10533' ? Object.assign({}, c, { status: 'Open' }) : c);
+      if (p.id === 's5' && k === 2) old.mail.chases = 3;
       history.push({ pid: p.id, date: d(-7 * k), m: R.measure(old, d(-7 * k)), board: p.id === 's6' && k > 2 ? 'On track' : p.board });
     } });
     return { projects, log, history };

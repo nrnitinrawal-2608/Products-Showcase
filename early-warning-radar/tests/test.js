@@ -94,6 +94,27 @@ test('sample projects look the same on any day of the week', () => {
   const want = ['Act now', 'Act now', 'Caution', 'Caution', 'Watch', 'OK', 'OK', 'Not active'];
   for (let i = 0; i < 14; i++) assert.deepEqual(Sample.build(d(i)).projects.map(p => R.assess(p, d(i)).alert), want, 'day ' + i);
 });
+test('every warning in the sample action log matches the week by week history', () => {
+  for (let i = 0; i < 14; i++) { const b = Sample.build(d(i)); b.log.forEach(l => { const p = b.projects.find(x => x.account === l.account), s = R.score(b.history.find(h => h.pid === p.id && h.date === l.date).m); assert.equal(s.alert, l.alert, l.account); assert.equal(R.ACTIONS[s.next], l.action, l.account); }); }
+});
+test('the support message names the escalated case, not just the oldest one', () => {
+  const p = base({ cases: [{ id: '1', subject: 'Old', status: 'Open', opened: d(-20) }, { id: '2', subject: 'Urgent', status: 'Open', opened: d(-1), escalated: true }] }), a = R.assess(p, T), t = R.draft(p, a.m, a.next, T);
+  assert.match(t, /Case 2 \(Urgent\) is escalated, and it has been open for 1 day\./);
+});
+test('the message thanks the customer for concerns only if they raised some', () => {
+  const t = k => { const p = base({ answers: { [k]: { yes: true, date: T } } }), a = R.assess(p, T); assert.equal(a.next, 9); return R.draft(p, a.m, a.next, T); };
+  assert.match(t('J2'), /Thank you for telling us/); assert.doesNotMatch(t('J1'), /Thank you for telling us/);
+});
+test('files: dates in the future and more than 100% done are refused, not shown as OK', () => {
+  const p = [base({ account: 'Zed' })];
+  assert.match(R.importFeed(p, 'cases', 'Account,Opened\nZed,2026-12-17', null, T).skipped[0], /future/);
+  assert.match(R.importFeed(p, 'mail', 'Account,Last from us\nZed,2027-01-01', null, T).skipped[0], /future/);
+  assert.match(R.importFeed(p, 'projects', 'Account,Project,Board % done\nZed,P,140', null, T).skipped[0], /more than 100/);
+});
+test('if the board is at risk, the next step is never "Nothing needed"', () => {
+  for (const board of ['At risk', 'Late']) assert.equal(R.assess(base({ board, health: 'Good' }), T).next, 'board');
+  assert.equal(R.assess(base({ board: 'On track', health: 'Good' }), T).next, 'none');
+});
 test('customer success: Warm is amber, Hot is red and brings the High rules', () => {
   const s = h => R.assess(base({ health: h }), T); assert.equal(s('Warm').levels.health, 'amber'); assert.equal(s('Warm').prio, 'Normal'); assert.equal(s('Hot').levels.health, 'red'); assert.equal(s('Hot').prio, 'High');
 });

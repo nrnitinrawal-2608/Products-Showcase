@@ -18,7 +18,7 @@ Paste a SOW into the chat and the agent returns:
 6. Open questions to ask the client before kickoff
 7. A self-check line that verifies the numbers (see Self-check below)
 
-If the SOW is missing information, the agent states an assumption instead of inventing facts.
+The agent is told to state an assumption if the SOW is missing information, instead of inventing facts.
 
 ## How it works
 
@@ -50,13 +50,15 @@ Chat trigger -> AI Agent -> Google Gemini chat model
 
 **Result: revised plan**
 
-The agent returned an updated milestone plan with the pilot in Week 5, a 2-week stabilisation buffer, and Wave 3 in Week 10, still within the 12-week schedule.
+The agent returned an updated milestone plan with a 1-week pilot in Week 5 (it was Weeks 5-6 before), a 2-week buffer, and Wave 3 in Week 10, still within the 12-week schedule.
+
+It also changed something I didn't ask for: Waves 1 and 2 went from 1,000 and 2,000 users to about 1,500 each. So the whole plan needs a check after every change.
 
 ![Revised plan after follow-up](screenshots/02-memory-update.png)
 
 ## Self-check
 
-The agent verifies its own numbers before answering. It ends every answer with one line starting with "Check:". If the numbers do not add up, it flags the gap instead of fixing it silently.
+The agent is told to check its own numbers before answering, and to end with one line starting with "Check:". If the numbers do not add up, it should flag the gap instead of fixing it silently.
 
 **Fictitious SOW used for the self-check test:**
 
@@ -70,13 +72,18 @@ The agent verifies its own numbers before answering. It ends every answer with o
 
 ![Original result, part 2](screenshots/08-december-plan-part-2.png)
 
-**What I would question:** it planned 14 weeks, but the SOW says 12. It put the 2 weeks of hypercare after week 12, and it didn't ask the customer if that is right. In [my November test](screenshots/03-self-check.png), with the same SOW and a different Gemini model, it fitted everything into 12 weeks. This is why a person must check every plan.
+**What I would question:** 
+
+- The SOW doesn't say if the 2 weeks of hypercare are inside the 12 weeks. The agent put them after, so its plan is 14 weeks. Its last line shows this, but it didn't add it to the questions for the customer. In [my November test](screenshots/03-self-check.png), with the same SOW and a different Gemini model, it fitted everything into 12 weeks.
+- It puts the project closeout document in weeks 11-12, before hypercare is finished. I would move it to the end.
+
+This is why a person must check every plan.
 
 More pictures: [while it is running](screenshots/04-agent-running.png) · [the run log](screenshots/06-run-log.png)
 
 ## Run it yourself
 
-1. Install Node.js (n8n needs version 20.19 to 24.x).
+1. Install Node.js 22. With it, I get n8n 1.123, which is the version I tested. Newer n8n versions need Node.js 24, and I haven't tested the file on those.
 2. Start n8n:
    ```
    npx n8n
@@ -98,13 +105,13 @@ More pictures: [while it is running](screenshots/04-agent-running.png) · [the r
 
 - Only a few tests so far, so a person must check every plan.
 - It can write a different plan each time, even from the same SOW.
+- When you ask for one change, it can change other things too.
 - You paste text. It can't read a PDF.
 - The number check is an instruction to the AI, not a fixed rule, so it could be missed.
 
 ## Possible next steps
 
 - Add up the numbers with a fixed rule, outside the AI
-
 - Output the plan to a Google Sheet or a project tool
 - Add evaluation test cases with several sample SOWs
 

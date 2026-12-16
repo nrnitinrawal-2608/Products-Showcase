@@ -75,7 +75,7 @@ Many projects look green on the board until it's too late. This puts 11 warning 
 <tr><td>
 
 **From a contract document to a first plan.**
-Paste a Statement of Work into a chat. An AI agent drafts the scope, milestones, resources, risks and the questions to ask the customer. It also adds up the numbers. In one test, it found 400 users that nobody had planned for.
+Paste a Statement of Work into a chat. An AI agent drafts the scope, milestones, resources, risks and the questions to ask the customer. It also checks the numbers. In a test, I gave it a wrong total on purpose, and it found the 400 missing users.
 
 🔵 Personal project. Tested only a few times, with SOWs I made up.
 

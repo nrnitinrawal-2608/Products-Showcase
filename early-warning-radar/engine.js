@@ -9,10 +9,10 @@
   const SIGNS = [
     { key: 'term', group: 'contract', label: 'Contract term: days left', row: 'Contract term, days left', source: 'Project list', dir: 'low', unit: 'days', help: 'How many days are left before the contract ends.' },
     { key: 'burn', group: 'hours', label: 'Hours used', row: 'Hours used', source: 'Project list', dir: 'high', unit: '%', help: 'How much of the hours budget is gone. It stays OK if the work is at least as far along as the hours.' },
-    { key: 'free', group: 'hours', label: 'Change orders and free work, last 90 days', row: 'Changes, last 90 days', source: 'CRM', dir: 'high', unit: '', help: 'Extra or free work keeps getting added. One is normal. Several can mean the scope was not clear.' },
+    { key: 'free', group: 'hours', label: 'Change orders and free work, last 90 days', row: 'Changes, last 90 days', source: 'CRM', dir: 'high', unit: '', help: 'Extra or free work that was added. It counts every change order, and every quote with an amount of 0. Two or more can mean the scope was not clear.' },
     { key: 'cases', group: 'support', label: 'Oldest open support case', row: 'Oldest support case, days', source: 'Support tool', dir: 'high', unit: 'days', help: 'How long the oldest support case has been open. An escalated case is always red.' },
     { key: 'unanswered', group: 'contact', label: 'Customer is waiting for our reply', row: 'Waiting for our reply, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'The customer asked us something, and nobody has answered yet.' },
-    { key: 'silence', group: 'contact', label: 'No contact, from us or the customer', row: 'No contact, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'Nobody has written or spoken. On a low priority project this can wait for the next planned call. On a hot one it cannot.' },
+    { key: 'silence', group: 'contact', label: 'No contact, from us or the customer', row: 'No contact, working days', source: 'Email', dir: 'high', unit: 'working days', help: 'No email or call in either direction. A low priority project can wait for its next planned call, until the red limit. A hot one cannot.' },
     { key: 'chases', group: 'contact', label: 'Follow-ups we sent, last 14 days', row: 'Follow-ups, last 14 days', source: 'Email', dir: 'high', unit: '', help: 'How many times we had to ask the customer again for the same thing.' },
     { key: 'words', group: 'contact', label: 'Customer is questioning the project', row: 'Questioning the project', source: 'Email', dir: 'set', unit: '', help: 'The customer used words like "way forward", "refund" or "re-evaluate".' },
     { key: 'health', group: 'team', label: 'Customer success rating', row: 'Customer success rating', source: 'Customer success', dir: 'set', unit: '', help: 'What the customer success team thinks. Warm means they are worried. Hot means the customer is unhappy.' },
@@ -87,6 +87,7 @@
     check: 'Check the amber signs, then answer the 10 questions',
     watch: 'Nothing now. Look again next week',
     none: 'Nothing needed',
+    board: 'Ask the project manager why the board is not on track',
     nodata: 'Add some data for this project first'
   };
 
@@ -183,7 +184,10 @@
   function assess(p, today, opts) {
     const m = measure(p, today);
     if (p.status !== 'Active') return { m, alert: 'Not active', levels: {}, reds: 0, ambers: 0, missing: 0, next: 'none', prio: m.priority };
-    return Object.assign({ m }, score(m, opts));
+    const s = score(m, opts);
+    // The board can know something these signs don't, so never say "Nothing needed" when the board is amber or red.
+    if ((s.alert === 'OK' || s.alert === 'Watch') && ['At risk', 'Late'].includes(p.board)) s.next = 'board';
+    return Object.assign({ m }, s);
   }
 
   // "Amber from 2, red from 5 working days"
@@ -235,26 +239,28 @@
   function group(key, m, opts) {
     const sc = score(m, opts), list = SIGNS.filter(s => s.group === key).map(s => ({ s, lv: sc.levels[s.key] }));
     const top = list.slice().sort((a, b) => WORST.indexOf(a.lv) - WORST.indexOf(b.lv) || (b.s.key === 'words') - (a.s.key === 'words'))[0];
-    const short = { words: 'Questioning the project', unanswered: 'Reply owed ' + count(m.unanswered, 'days'), silence: 'Silent ' + count(m.silence, 'days'), health: 'Rated ' + m.health, judge: m.judge + ' risks noted', handover: count(m.handover, 'gaps'), cases: m.escalated ? 'Escalated' : m.cases + ' days old' };
+    const short = { words: 'Questioning the project', unanswered: 'Reply owed ' + count(m.unanswered, 'working days'), silence: 'Silent ' + count(m.silence, 'working days'), health: 'Rated ' + m.health, judge: m.judge + ' risks noted', handover: count(m.handover, 'gaps'), cases: m.escalated ? 'Escalated' : m.cases + ' days old' };
     const text = top.lv === 'red' || top.lv === 'amber' ? short[top.s.key] || show(top.s.key, m) : WORD[top.lv];
     return { level: top.lv, text, lines: list.filter(x => x.lv !== 'off').map(x => `${x.s.label}: ${WORD[x.lv]}. ${explain(x.s.key, m, opts)}`) };
   }
 
   /* ---------- message drafts: facts filled in, the rest left in [brackets] ---------- */
-  function draft(p, m, line) {
-    const open = (p.cases || []).filter(c => c.status !== 'Closed').sort((a, b) => (a.opened || '9').localeCompare(b.opened || '9'))[0];
+  function draft(p, m, line, today) {
+    // An escalated case comes first, then the oldest one.
+    const open = (p.cases || []).filter(c => c.status !== 'Closed').sort((a, b) => !!b.escalated - !!a.escalated || (a.opened || '9').localeCompare(b.opened || '9'))[0];
+    const age = open && open.opened && today ? since(open.opened, today) : m.cases, told = m.words || ((p.answers || {}).J2 || {}).yes;
     const c = open ? `Case ${open.id || ''} (${open.subject || 'no title'})`.replace('  ', ' ') : '[case]';
     const done = p.boardDone != null ? `${p.boardDone}%` : '[x]%';
     return ({
       1: `Hi [name],\n\nSorry for the delay on [question]. Where we are now: [status].\nI own this, and I will come back to you on [next step] by [date].`,
       2: `Hi [sponsor],\n\nA short update on ${p.project}: [two lines].\nThere is one risk I would like to go through with you: [risk]. Do you have 20 minutes this week?`,
-      3: `Hi [name],\n\nThe contract for ${p.project} ends on ${p.end || '[date]'}, and the work is ${done} complete.\nWe have two options:\n1. Finish the main items by [date].\n2. Extend by [number] weeks with a change order.\nI suggest [1 or 2], because [reason]. Could we decide by [date]?`,
-      4: `Hi [support manager],\n\n${c} has been open for ${m.cases != null ? m.cases : '[n]'} days. It is blocking [milestone] for ${p.account}.\nCould you give this priority, and a date we can share with the customer?\nIf it is not fixed by [date], the impact is [impact].`,
-      5: `Hi [account manager],\n\n${p.account} has had ${m.free != null ? m.free : '[n]'} change orders or free items in the last 90 days.\nBefore we speak to them again, can we agree on one position? My suggestion: [position].\nCould you confirm by [date]?`,
+      3: `Hi [name],\n\nThe contract for ${p.project} ${p.end && today && p.end < today ? 'ended' : 'ends'} on ${p.end ? `${niceDate(p.end)} ${p.end.slice(0, 4)}` : '[date]'}, and the work is ${done} complete.\nWe have two options:\n1. Finish the main items by [date].\n2. Extend by [number] weeks with a change order.\nI suggest [1 or 2], because [reason]. Could we decide by [date]?`,
+      4: `Hi [support manager],\n\n${c} ${open && open.escalated ? 'is escalated, and it ' : ''}has been open for ${age != null ? count(age, 'days') : '[n] days'}. It is blocking [milestone] for ${p.account}.\nCould you give this priority, and a date we can share with the customer?\nIf it is not fixed by [date], the impact is [impact].`,
+      5: `Hi [account manager],\n\n${p.account} has had ${m.free != null ? count(m.free, 'changes') : '[n] changes'} (change orders or free work) in the last 90 days.\nBefore we speak to them again, can we agree on one position? My suggestion: [position].\nCould you confirm by [date]?`,
       6: `Hi [delivery lead],\n\n${p.project} has used ${m.burn != null ? m.burn : '[x]'}% of the hours, and the work is ${done} complete.\nCould we take 30 minutes to review the remaining work, and decide if we need a change order?`,
       7: `Hi [name],\n\nTo make this easier, here is everything open in one place:\n1. [item], [owner], [date]\n2. [item], [owner], [date]\n3. [item], [owner], [date]\nI will send the next update on [date], on this same email.`,
       8: `Hi [customer success manager],\n\nYou have ${p.account} marked as ${m.health || '[rating]'}. I would like us to make one plan together.\nMy first thoughts: [two or three points]. Do you have 30 minutes this week?`,
-      9: `Hi [name],\n\nThank you for telling us about your concerns on ${p.project}. We are taking them seriously.\n[Executive] and I would like 45 minutes with you on [date 1] or [date 2], to go through the plan to fix this and the decisions we need.\nI will send the details before the call, by [date].`
+      9: `Hi [name],\n\n${told ? `Thank you for telling us about your concerns on ${p.project}. We are taking them seriously.` : `I want to check with you that everything on ${p.project} is really working as it should: [what I am not sure about].`}\n[Executive] and I would like 45 minutes with you on [date 1] or [date 2], to go through the plan to fix this and the decisions we need.\nI will send the details before the call, by [date].`
     })[line] || '';
   }
 
@@ -295,7 +301,7 @@
   function number(v) { if (v === '') return null; const n = Number(v.replace(/[,%$£€₹\s]/g, '')); return Number.isFinite(n) && n >= 0 ? n : NaN; }
 
   // Returns the new project list plus a plain report. Never changes the list it was given.
-  function importFeed(projects, type, text, newId) {
+  function importFeed(projects, type, text, newId, today) {
     const feed = FEEDS[type], rows = parseCSV(text), skipped = [], out = JSON.parse(JSON.stringify(projects));
     const clean = s => s.toLowerCase().replace(/[^a-z0-9%]/g, '');
     if (!rows.length) return { error: 'The file is empty.' };
@@ -306,17 +312,19 @@
     rows.slice(1).forEach((r, i) => {
       const g = c => at(c) < 0 ? '' : (r[at(c)] || ''), bad = [];
       const date = c => { const d = parseDate(g(c)); if (d === null) bad.push(`${c} "${g(c)}" is not clear, use 2026-12-16 or 16 Dec 2026`); return d || ''; };
+      const past = c => { const d = date(c); if (d && today && d > today) bad.push(`${c} "${g(c)}" is in the future`); return d; };
       const num = c => { const n = number(g(c)); if (Number.isNaN(n)) bad.push(`${c} "${g(c)}" is not a number`); return n; };
       const one = (c, list, d) => { const x = pick(g(c), list, d); if (x === null) bad.push(`${c} "${g(c)}" should be one of: ${list.join(', ')}`); return x; };
       const yn = c => { const x = yesNo(g(c)); if (x === null) bad.push(`${c} "${g(c)}" should be Y or N`); return x; };
       feed.need.forEach(c => { if (!g(c)) bad.push(`${c} is empty`); });
       const rec = { account: g('Account') };
       if (type === 'projects') Object.assign(rec, { project: g('Project'), status: one('Status', ['Active', 'On hold', 'Closed'], 'Active'), pm: g('PM'), end: date('End date'), budget: num('Hours budget'), used: num('Hours used'), board: one('Board status', ['On track', 'At risk', 'Late'], ''), boardDone: num('Board % done') });
+      if (rec.boardDone > 100) bad.push('Board % done is more than 100');
       if (type === 'projects' && at('Priority') >= 0) rec.priority = one('Priority', PRIORITIES, 'Normal');
       if (type === 'projects' && at('Next call') >= 0) rec.nextCall = date('Next call');
-      if (type === 'changes') Object.assign(rec, { type: one('Type', ['Quote', 'Change order'], ''), amount: num('Amount'), date: date('Date'), note: g('Note') });
-      if (type === 'cases') Object.assign(rec, { id: g('Case'), subject: g('Subject'), status: /^(closed|resolved|done)$/i.test(g('Status')) ? 'Closed' : 'Open', opened: date('Opened'), escalated: yn('Escalated') });
-      if (type === 'mail') Object.assign(rec, { lastIn: date('Last from customer'), lastOut: date('Last from us'), waiting: date('Oldest question waiting'), chases: num('Follow-ups in 14 days'), words: yn('Worrying words'), note: g('Note') });
+      if (type === 'changes') Object.assign(rec, { type: one('Type', ['Quote', 'Change order'], ''), amount: num('Amount'), date: past('Date'), note: g('Note') });
+      if (type === 'cases') Object.assign(rec, { id: g('Case'), subject: g('Subject'), status: /^(closed|resolved|done)$/i.test(g('Status')) ? 'Closed' : 'Open', opened: past('Opened'), escalated: yn('Escalated') });
+      if (type === 'mail') Object.assign(rec, { lastIn: past('Last from customer'), lastOut: past('Last from us'), waiting: past('Oldest question waiting'), chases: num('Follow-ups in 14 days'), words: yn('Worrying words'), note: g('Note') });
       if (type === 'health') rec.rating = one('Rating', ['Good', 'Warm', 'Hot'], '');
       const key = nameKey(rec.account);
       if (type !== 'projects' && rec.account && !out.some(p => nameKey(p.account) === key)) bad.push(`"${rec.account}" is not in your project list`);
