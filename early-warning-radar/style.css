@@ -1,5 +1,6 @@
-:root{color-scheme:light;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0d1226,#eef1fb);--soft:light-dark(#4b5268,#a9b1ca);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#cfd7ee,#2c3554);--brand:#1240e0;--link:light-dark(#1240e0,#8fa8ff);
---red:#c22a2b;--amber:#fbb315;--pale:light-dark(#ffedbf,#4a3910);--paleink:light-dark(#4a3500,#ffdf94);--okbg:light-dark(#dff3e2,#15341c);--okink:light-dark(#0b5a18,#9be0a6)}
+:root{color-scheme:light;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0d1226,#eef1fb);--soft:light-dark(#4b5268,#a9b1ca);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#cfd7ee,#56618c);--brand:#1240e0;--link:light-dark(#1240e0,#8fa8ff);
+--red:#c22a2b;--amber:#fbb315;--pale:#f3d48a;--paleink:#3d2c00;--okbg:#9acca6;--okink:#07380f;--grey:#c3c9da;--greyink:#2b3247}
+/* The five status colours (red, amber, pale amber, green, grey) are the same in light and dark mode on purpose. Only the page around them changes. */
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -12,7 +13,7 @@ p{margin:0 0 12px;max-width:68ch}a{color:var(--link)}small,.soft{color:var(--sof
 .top{background:var(--brand);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding-block:8px 0;position:sticky;top:0;z-index:10}.top nav{margin-left:auto}#theme{background:#ffffff1f;border-color:#ffffff80;color:#fff;gap:8px;min-height:40px;padding:6px 12px;margin-bottom:8px;font-size:15px}#theme:hover{background:#ffffff3d;border-color:#fff}
 .brand{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;padding-bottom:8px}.brand strong{font-size:18px}.brand span{font-size:14px;opacity:.9}
 nav{display:flex;overflow-x:auto;gap:2px;max-width:100%;scrollbar-width:none}
-nav a{flex:none;color:#fff;text-decoration:none;padding:10px 12px;min-height:44px;border-radius:8px 8px 0 0}nav a:hover{background:#ffffff26}nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:600}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 12px;min-height:44px;border-radius:8px 8px 0 0}nav a:hover{background:#ffffff26}nav a[aria-current]{background:#fff;color:var(--brand);font-weight:600}
 .notice{background:var(--zone);font-size:15px;padding-block:8px}.notice:empty{display:none}.notice button{margin-left:6px}
 button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button:hover,.btn:hover{border-color:var(--link)}button.main{background:var(--brand);border-color:var(--brand);color:#fff}button.plain{border:0;background:none;color:var(--link);padding-inline:8px;text-decoration:underline}
@@ -23,10 +24,10 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--bran
 label{display:block;font-size:15px;font-weight:600}label>input:not([type=checkbox]),label>select,label>textarea{margin-top:4px;font-weight:400}
 .check{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;padding:4px 11px;border-radius:6px;white-space:nowrap}
-.red{background:var(--red);color:#fff}.amber{background:var(--amber);color:#231800}.watch{background:var(--pale);color:var(--paleink)}.good{background:light-dark(#1c7c38,#1f7a3c);color:#fff}.fine{background:light-dark(#dbe4ff,#26325c);color:light-dark(#1b2f7a,#c3d0ff)}.ok{background:var(--okbg);color:var(--okink)}.none{background:var(--zone);color:var(--soft)}
+.red{background:var(--red);color:#fff}.amber{background:var(--amber);color:#231800}.watch{background:var(--pale);color:var(--paleink)}.fine{background:light-dark(#dbe4ff,#26325c);color:light-dark(#1b2f7a,#c3d0ff)}.ok,.good{background:var(--okbg);color:var(--okink)}.grey{background:var(--grey);color:var(--greyink)}.none{background:var(--zone);color:var(--soft)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-top:14px}.key span{display:inline-flex;gap:6px;align-items:center}.key i{width:22px;height:20px;border-radius:3px;display:grid;place-items:center;font:700 13px/1 system-ui}
 .scroll{overflow-x:auto;margin-block:12px}
-table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;margin:12px 0}th{text-align:left;font-weight:600}td,th{padding:10px 13px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top}tr>:last-child{border-right:0}tbody:last-child>tr:last-child>*{border-bottom:0}thead th{background:var(--zone)}thead tr:first-child>:first-child{border-top-left-radius:9px}thead tr:first-child>:last-child{border-top-right-radius:9px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;margin:12px 0}th{text-align:left;font-weight:600}td,th{padding:10px 13px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top}tr>:last-child{border-right:0}tbody:last-child>tr:last-child>*{border-bottom:0}tbody:last-child>tr:last-child>:first-child{border-bottom-left-radius:9px}tbody:last-child>tr:last-child>:last-child{border-bottom-right-radius:9px}thead th{background:var(--zone)}thead tr:first-child>:first-child{border-top-left-radius:9px}thead tr:first-child>:last-child{border-top-right-radius:9px}
 .compare td{width:50%;padding:0}.compare ul{list-style:none;margin:0;padding:0}.compare li{padding:10px 13px;border-bottom:1px solid var(--line)}.compare li:last-child{border:0}.mid td{vertical-align:middle}.tick{width:130px}.qno{width:52px;text-align:center}
 .heat{min-width:820px;font-size:14px;margin:0;border:0}.heat td,.heat thead th{text-align:center;padding:8px 3px;vertical-align:middle}.heat tbody th{padding:8px 12px;font-weight:500;width:190px;background:var(--bg)}.heat td.sel{box-shadow:inset 3px 0 var(--link),inset -3px 0 var(--link)}.heat tr.big td{font-weight:700}
 .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px 36px;align-items:start}.zone{background:var(--zone);border-radius:12px;padding:20px}.zone>:last-child{margin-bottom:0}
@@ -66,7 +67,7 @@ ol.steps{padding-left:22px}ol.steps li{margin-bottom:8px;max-width:68ch}
 @media(max-width:1360px){.brand span{display:none}}
 @media(max-width:1100px){.brand{order:1}#theme{order:2;margin-left:auto;margin-bottom:0}.top nav{order:3;margin-left:0;width:100%;position:relative}.top{flex-wrap:wrap}}
 @media(max-width:600px){#theme i{display:none}.top{column-gap:8px}.stack .check{display:inline-flex;padding:0}.weeks{border:1px solid var(--line)!important;overflow-x:auto!important}}
-@media print{.top{position:static}.top nav,#theme,.notice button,.row,#toast{display:none!important}.red,.amber,.ok,.none{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{.top{position:static}.top nav,#theme,.notice button,.row,#toast{display:none!important}.red,.amber,.watch,.ok,.good,.grey,.none{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* Long labels stay on one line where there is room, so boxes side by side line up. */
 .fields label{align-self:end}
@@ -95,3 +96,5 @@ button.plain:hover{text-decoration-thickness:2px}
 #toast button:not(.main,.plain){background:none;border:0;color:inherit}
 input::file-selector-button{font:inherit;font-weight:600;font-size:15px;margin-right:12px;padding:3px 12px;border-radius:6px;border:1.5px solid var(--link);background:var(--btn);color:var(--link);cursor:pointer}input::file-selector-button:hover{background:var(--btnhover)}
 details.ex summary,details summary{text-decoration:underline;text-underline-offset:3px}details summary:hover{text-decoration-thickness:2px}
+/* No double line at the top right corner, and the keyboard outline stays whole on the joined buttons. */
+.board thead tr:first-child .span:last-child{border-right:0}.seg button:focus-visible{outline-offset:-4px}

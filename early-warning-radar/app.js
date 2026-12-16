@@ -6,7 +6,7 @@
   const nice = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const copy = o => JSON.parse(JSON.stringify(o));
-  const CLS = { 'Act now': 'red', Caution: 'amber', Watch: 'watch', OK: 'good', 'No data': 'none', 'Not active': 'none' };
+  const CLS = { 'Act now': 'red', Caution: 'amber', Watch: 'watch', OK: 'good', 'No data': 'grey', 'Not active': 'grey' };
   const WORD = R.WORD, lv = l => l === 'off' ? 'none' : l === 'fine' ? 'ok' : l;
   const badge = a => `<span class="badge ${CLS[a]}">${esc(a)}</span>`;
   const tip = lines => `data-tip="${esc([].concat(lines).join('\n'))}"`;
