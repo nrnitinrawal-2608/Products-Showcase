@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nitin Rawal · Products</title>
-<meta name="description" content="Real products I design and ship with AI: OrdersIn, a WhatsApp-first order book for home kitchens, and Auto Rash, a Bangalore traffic browser game.">
+<meta name="description" content="Real products I design and ship with AI: OrdersIn, a WhatsApp-first order book for home kitchens, and Project early warning radar, a prototype that shows a project manager which project to look at first.">
 <meta property="og:title" content="Nitin Rawal · Products built with AI">
-<meta property="og:description" content="OrdersIn, a WhatsApp-first order book for home kitchens.">
+<meta property="og:description" content="OrdersIn, a WhatsApp-first order book for home kitchens, and Project early warning radar, a prototype for project managers.">
 <meta property="og:image" content="https://nrnitinrawal-2608.github.io/Products-Showcase/assets/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -53,6 +53,19 @@ section.p{margin:28px 0;border-radius:28px;overflow:hidden;display:grid;grid-tem
 .oi .note{font-size:13px;color:var(--dim);margin-top:14px}
 .oi .img{background:#0A4FA3}
 .oi .img img{object-fit:cover;object-position:50% 20%}
+/* Early warning radar */
+.ra{background:#EEF2FF;border:1px solid #CFD7EE}
+.ra .badge{background:#fff;border:1px solid #CFD7EE}
+.ra .badge i{background:#FBB315}
+.ra .title{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.015em;margin:18px 0 0}
+.ra .tagline{margin-top:10px}
+.ra .desc{color:var(--soft)}
+.ra .stack,.ra .note{color:#5F6674}
+.ra .btn.pri{background:#1240E0;color:#fff}
+.ra .btn.sec{background:#fff;border-color:#CFD7EE;color:var(--ink)}
+.ra .note{font-size:13px;margin-top:14px}
+.ra .img{background:#fff}
+.ra .img img{object-position:0 0}
 /* Auto Rash */
 .ar .img{background:#140F2E}
 .ar .img img{object-fit:cover;object-position:50% 40%}
@@ -108,6 +121,23 @@ footer a{color:var(--blue);text-decoration:none;font-weight:600}
     <p class="note">Invite-only beta — the link is safe to click, but sign-in needs a code. The walkthrough PDF shows the whole product from the inside.</p>
   </div>
   <div class="img"><img src="assets/ordersin-hero.png" alt="OrdersIn screens: customer storefront, the owner's home dashboard, and a WhatsApp chat turned into an order"></div>
+</section>
+
+<section class="p ra">
+  <div class="txt">
+    <span class="badge"><i></i>Working prototype · all data is made up</span>
+    <h2 class="title">Project early warning radar</h2>
+    <p class="tagline">Which project should I look at first?</p>
+    <p class="desc">Many projects look green on the board until it's too late. This puts 11 warning signs in one place, like an old support case, hours going too fast, or a customer who stopped replying. It shows which project needs help, why, and what to do next.</p>
+    <div class="stack">HTML · CSS · JavaScript · Runs in the browser</div>
+    <div class="btns">
+      <a class="btn pri" href="early-warning-radar/">Open the prototype →</a>
+      <a class="btn sec" href="early-warning-radar/#example">See a mid-project example</a>
+      <a class="btn sec" href="https://github.com/nrnitinrawal-2608/Products-Showcase/tree/main/early-warning-radar">Full write-up</a>
+    </div>
+    <p class="note">No sign-in needed. It hasn't been used on live projects yet, and the limits are starting guesses.</p>
+  </div>
+  <div class="img"><img src="assets/radar-hero.png" alt="Project early warning radar: in week 7 the project board says On track, and the radar says Act now"></div>
 </section>
 
 <div class="more"><b>More on the way.</b> Each new project lands here when it's live.</div>

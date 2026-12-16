@@ -25,4 +25,19 @@ A mobile web app that runs the daily operations of a one-person food business: o
 
 ---
 
+## Project early warning radar
+
+**Which project should I look at first?**
+Many projects look green on the board until it's too late. This puts 11 warning signs in one place, like an old support case, hours going too fast, or a customer who stopped replying. It shows which project needs help, why, and what to do next.
+
+🟡 Working prototype. All data is made up, and it hasn't been used on live projects yet.
+
+<img src="assets/radar-hero.png" width="600" alt="Project early warning radar: in week 7 the project board says On track, and the radar says Act now">
+
+**[Open the prototype →](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/)** · [Mid-project example](https://nrnitinrawal-2608.github.io/Products-Showcase/early-warning-radar/#example) · [Full write-up](early-warning-radar/)
+
+`HTML` `CSS` `JavaScript` `No sign-in`
+
+---
+
 **More on the way.** Each new project lands here when it's live.

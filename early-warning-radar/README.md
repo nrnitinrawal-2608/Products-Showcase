@@ -1,0 +1,67 @@
+# Project early warning radar
+
+Many projects look green on the board until it is too late. The early signs are often in other places: an old support case, a customer who stopped replying, hours going faster than the work.
+
+This tool puts those signs in one place and shows which project to look at first.
+
+**It is a prototype. All customers, people and numbers in it are made up.** It has not been used on live projects.
+
+![The radar](screenshots/1-radar.png)
+
+## How it is different from a project board
+
+It doesn't replace Jira. Jira is good for tasks, sprints and capacity. This adds the signs that usually sit outside it, in email, the CRM, the support tool and the project manager's head.
+
+Open **Mid-project example** to see one made-up project from week 1 to week 12, with the board status next to the radar.
+
+![One project, week by week](screenshots/2-mid-project-example.png)
+
+I wrote that example to show the idea. It doesn't prove the tool works.
+
+## The signs
+
+| Sign | Amber | Red | Comes from |
+|---|---|---|---|
+| Days left on the contract | 60 | 30 | Project list |
+| Hours used | 70% | 90% | Project list |
+| Change orders and free work, last 90 days | 1 | 2 | CRM |
+| Oldest open support case | 30 days | 45 days, or escalated | Support tool |
+| Customer question waiting for our reply | 7 days | 14 days | Email |
+| No contact either way | 21 days | 35 days | Email |
+| Times we chased the customer, last 14 days | 2 | 3 | Email |
+| Customer is questioning the project | | Yes | Email |
+| Customer success rating | Hot | Very hot | Customer success |
+| Project manager's answers to 10 questions | Any yes | Yes to either of the first two | Project manager |
+| Gaps in the sales handover | 3 | | Handover checklist |
+
+One red means **Act now**. Two ambers mean **Caution**. One amber means **Watch**. A sign with no data shows as "No data", never as OK.
+
+The limits are my starting guesses. You can change them, or switch signs off.
+
+## What you can do with it
+
+- Add a project at any point. You only need today's numbers.
+- Load CSV files for projects, change orders, support cases, email and customer success.
+- See why a project is red, and get a draft message to edit. The tool never sends anything.
+- Save each week, and see how the signs change.
+- Record how each warning ended, so you can see the share of false alarms.
+
+## Your data
+
+Everything stays in your own browser. There is no server and no login, and nothing is sent anywhere. Please don't load real customer data unless your company allows it.
+
+## What it doesn't do yet
+
+- It doesn't connect to Jira, a CRM or email. You load files.
+- It uses fixed rules, not AI.
+- The limits have not been tested on real projects.
+
+Next, I would run it on finished projects. Would it have caught the ones that went wrong, and how many false alarms would it have given?
+
+## How it was built
+
+I designed the signs, limits and rules as a spreadsheet first. Then I built this version with the help of Claude, an AI tool.
+
+It is plain HTML, CSS and JavaScript, with nothing to install. Open `index.html` to run it. To run the tests: `node tests/test.js`
+
+Nitin Rawal
