@@ -7,7 +7,8 @@
 <meta name="description" content="A prototype that puts 11 project warning signs in one place and shows a project manager which project to look at first. All sample data is made up.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231240e0'/%3E%3Cpath d='M7 22h4l4-12 4 9 2-4h4' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2">
+<script src="theme.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="band top">
@@ -15,12 +16,13 @@
   <nav id="nav" aria-label="Pages">
     <a href="#radar">Radar</a><a href="#example">Mid-project example</a><a href="#data">Add data</a><a href="#rules">Rules</a><a href="#log">Action log</a><a href="#about">How it works</a>
   </nav>
+  <button id="theme" type="button"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 1.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg><span><b>Dark</b><i> mode</i></span></button>
 </header>
 <div id="notice" class="band notice"></div>
 <main id="view" class="band" tabindex="-1"></main>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="band">This page needs JavaScript switched on.</p></noscript>
-<script src="engine.js?v=2"></script><script src="sample-data.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="engine.js?v=3"></script><script src="sample-data.js?v=3"></script><script src="app.js?v=3"></script>
 </body>
 </html>

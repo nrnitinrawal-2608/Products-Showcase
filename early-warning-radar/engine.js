@@ -201,7 +201,7 @@
     const { rules } = setup(opts), sc = score(m, opts), s = SIGNS.find(x => x.key === key), lv = sc.levels[key];
     if (lv === 'off') return 'This sign is switched off on the Rules page.';
     if (lv === 'none') return `No data yet. It comes from: ${s.source}.`;
-    const v = show(key, m), rule = ruleText(key, rules[sc.prio]) + (sc.prio !== 'Normal' && rules[sc.prio][key] ? ` This is the ${sc.prio} priority rule.` : '');
+    const v = show(key, m), rule = ruleText(key, rules[sc.prio]).replace(/from 1 gaps/, 'from 1 gap') + (sc.prio !== 'Normal' && rules[sc.prio][key] ? ` This is the ${sc.prio} priority rule.` : '');
     if (lv === 'fine') return `${v}. The project manager has explained this, so it is not counted for now.`;
     if (key === 'cases' && m.escalated) return `${v}. An escalated case is always red.`;
     if (key === 'burn' && m.done != null) { if (m.done >= m.burn) return `${v}, and ${m.done}% of the work is done. The work is keeping up, so this is OK.`; return `${v}, but only ${m.done}% of the work is done. ${rule}`; }

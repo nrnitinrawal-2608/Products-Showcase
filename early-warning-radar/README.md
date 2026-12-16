@@ -55,6 +55,7 @@ Yes. The **Rules** page has buttons for stricter and softer, and every number ca
 - See all projects in one table, with the status, the reason, the next step, the owner, the target date and remarks.
 - Hover over any coloured box, or tap it on a phone, to see why it is red or amber.
 - Switch between this week, all 11 signs, and week by week.
+- Switch between light and dark with the button at the top right. Light is the default.
 - Load CSV files for projects, change orders, support cases, email and customer success.
 - Get a draft message to edit. The tool never sends anything.
 - Record how each warning ended, so you can see the share of false alarms.
