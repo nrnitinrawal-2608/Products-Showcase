@@ -12,8 +12,7 @@
         0
       ],
       "id": "8a97a0b9-0b03-4145-801e-1f44830f2ee6",
-      "name": "When chat message received",
-      "webhookId": "e7458b89-c313-4d77-9a57-c42ca0a594a1"
+      "name": "When chat message received"
     },
     {
       "parameters": {
@@ -22,9 +21,9 @@
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
+      "typeVersion": 2.2,
       "position": [
-        208,
+        320,
         0
       ],
       "id": "3cfc89cb-e029-40d3-af0f-d40ad2ad667d",
@@ -32,34 +31,28 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-3.7-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        80,
-        208
+        160,
+        260
       ],
       "id": "5e39534a-41ed-4a95-9e47-22c9f203f4aa",
       "name": "Google Gemini Chat Model",
       "retryOnFail": true,
-      "waitBetweenTries": 1000,
-      "maxTries": 3,
-      "credentials": {
-        "googlePalmApi": {
-          "id": "1LHjmVd3DI874zhs",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
+      "waitBetweenTries": 2000,
+      "maxTries": 3
     },
     {
       "parameters": {},
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        224,
-        208
+        360,
+        260
       ],
       "id": "9a8ed5a2-a96d-4703-8279-2bc03cace5ba",
       "name": "Simple Memory"
@@ -69,8 +62,8 @@
       "type": "@n8n/n8n-nodes-langchain.toolCalculator",
       "typeVersion": 1,
       "position": [
-        368,
-        208
+        560,
+        260
       ],
       "id": "5f30b812-d7ac-4ba4-bdfe-2c6dce9d0f15",
       "name": "Calculator"
@@ -129,11 +122,5 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "54dbb537-6e85-4e28-9536-dac4b944c6b6",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "6cca11dace912d197609b55a136fb914728c1ae9b8d3b2d89c25e83b1d1b898a"
-  },
-  "id": "PhzRX5EnZgZnUhHQ",
   "tags": []
 }

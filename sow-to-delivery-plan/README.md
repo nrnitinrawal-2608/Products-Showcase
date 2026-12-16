@@ -60,7 +60,7 @@ The agent verifies its own numbers before answering. It ends every answer with o
 
 **Fictitious SOW used for the self-check test:**
 
-> Migrate 5,000 users from an on-prem proxy to a cloud SWG in 12 weeks. Pilot: 100 users. Wave 1: 1,200. Wave 2: 1,800. Wave 3: 1,500. 2 weeks of hypercare after the final wave.
+> Cloud SWG migration for a fictitious client, Acme Bank. Migrate 5,000 users from an on-prem proxy to a cloud Secure Web Gateway in 12 weeks. Pilot: 100 users. Wave 1: 1,200 users. Wave 2: 1,800 users. Wave 3: 1,500 users. 2 weeks of hypercare support after the final wave. Client provides a technical contact and change approval within 5 business days.
 
 **Result:** the agent used the Calculator tool, found that the groups total 4,600 users against 5,000, and flagged the 400-user gap in the scope summary, the open questions and the final Check line. The phases fit the 12-week schedule.
 
@@ -81,13 +81,15 @@ The agent verifies its own numbers before answering. It ends every answer with o
 
 ## Notes
 
-- No API keys or credentials are stored in this repo. The workflow file only references a credential name.
+- No API keys or credentials are stored in this repo.
+- The workflow file was last tested on 16 December 2026, with n8n 1.123 and Gemini 3.5 Flash-Lite. The screenshots are from November 2026, with a newer n8n and Gemini 3.7 Flash.
 - Model availability and free-tier capacity change often. If a model is busy or closed to new users, pick another Flash or Flash-Lite model in the Gemini node.
 - Use fictitious or non-confidential SOWs only.
 
 ## Limits
 
 - Only a few tests so far, so a person must check every plan.
+- It can write a different plan each time, even from the same SOW.
 - You paste text. It can't read a PDF.
 - The number check is an instruction to the AI, not a fixed rule, so it could be missed.
 
